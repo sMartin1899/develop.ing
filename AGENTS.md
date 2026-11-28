@@ -21,7 +21,11 @@ The full feature plan is in `Develop.ing.txt`.
 It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer and backup controls, but no habit features yet. The habit screens (profile, activity lists, weekly calendar, monthly summary) haven't been built.
 
 - **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile, Calendar tracking and Activity summary. Each opens a "coming soon" placeholder page.
-- **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again. The "must create a profile first" rule isn't enforced yet: the other pages are still reachable without a profile.
+- **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again.- **Profile required:** `/calendar` and `/summary` can't be used without a profile.
+  - **Having a profile:** means the `profile` collection (`developing:profile`) has an item. `useHasProfile()` in `lib/profile.ts` checks this. The profile page doesn't create one yet, so for now both pages are always blocked.
+  - **Links:** clicking a link to these pages without a profile shows a window with the message "In order for you to use the other features of the app you have to create a profile first." and the buttons "Create a profile" and "Close", instead of opening the page.
+  - **Direct address:** typing `/calendar` or `/summary` directly shows the same message on the page, with "Create a profile" and "Back to home".
+  - **Rule for new code:** every link to a profile-only page must use `ProfileRequiredLink`, and every profile-only page must be wrapped in `RequireProfile`. Both are in `app/components/ProfileRequired.tsx`.
 - **Top bar (on every page):**
   - A Home link.
   - A status message saying whether the browser agreed to protect the app's data.
@@ -34,8 +38,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
 |---|---|---|
 | `/` | `app/page.tsx` | Home page: app name, tagline, and buttons to the three sections below |
 | `/profile` | `app/profile/page.tsx` | Create a profile: "coming soon" placeholder |
-| `/calendar` | `app/calendar/page.tsx` | Calendar tracking: "coming soon" placeholder |
-| `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder |
+| `/calendar` | `app/calendar/page.tsx` | Calendar tracking: "coming soon" placeholder. Needs a profile. |
+| `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder. Needs a profile. |
 
 The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
 
