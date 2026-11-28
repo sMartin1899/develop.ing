@@ -20,7 +20,7 @@ The full feature plan is in `Develop.ing.txt`.
 
 It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer and backup controls, but no habit features yet. The habit screens (profile, activity lists, weekly calendar, monthly summary) haven't been built.
 
-- **Home page:** still the placeholder text from the starter template.
+- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile, Calendar tracking and Activity summary. Each opens a "coming soon" placeholder page.
 - **Top bar (on every page):**
   - A Home link.
   - A status message saying whether the browser agreed to protect the app's data.
@@ -31,7 +31,10 @@ It's a single-user app that runs locally, with no backend, database or login. So
 
 | Route | File | Contents |
 |---|---|---|
-| `/` | `app/page.tsx` | Placeholder home page |
+| `/` | `app/page.tsx` | Home page: app name, tagline, and buttons to the three sections below |
+| `/profile` | `app/profile/page.tsx` | Create a profile: "coming soon" placeholder |
+| `/calendar` | `app/calendar/page.tsx` | Calendar tracking: "coming soon" placeholder |
+| `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder |
 
 The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
 
