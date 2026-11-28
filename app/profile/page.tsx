@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "../components/ComingSoon";
+import { ProfileForm } from "./ProfileForm";
 
-export const metadata: Metadata = { title: "Create a profile · Develop.ing" };
+// The server can't tell whether a profile exists (it's saved in the browser),
+// so the tab title stays neutral.
+export const metadata: Metadata = { title: "Profile · Develop.ing" };
 
 export default function ProfilePage() {
-  return <ComingSoon title="Create a profile" />;
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-6 py-12">
+      <ProfileForm />
+    </main>
+  );
 }

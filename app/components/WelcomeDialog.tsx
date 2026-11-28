@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { profileLinkLabel, useHasProfile } from "@/lib/profile";
 import { StorageError } from "@/lib/storage";
 import { useStoredList } from "@/lib/useStoredList";
 
@@ -15,6 +16,7 @@ export function WelcomeDialog() {
   const router = useRouter();
   const { items, ready, add } = useStoredList<DismissedNotice>("dismissed");
   const seen = items.some((item) => item.notice === NOTICE);
+  const { hasProfile } = useHasProfile();
 
   // Open once storage has loaded and shows the welcome hasn't been seen.
   // Also closes it if it gets dismissed in another tab.
@@ -36,7 +38,7 @@ export function WelcomeDialog() {
     }
   }
 
-  function createProfile() {
+  function goToProfile() {
     dialogRef.current?.close();
     router.push("/profile");
   }
@@ -83,11 +85,11 @@ export function WelcomeDialog() {
         </form>
         <button
           type="button"
-          onClick={createProfile}
+          onClick={goToProfile}
           autoFocus
           className="rounded-lg bg-zinc-900 px-5 py-2.5 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
-          Create a profile
+          {profileLinkLabel(hasProfile)}
         </button>
       </div>
     </dialog>

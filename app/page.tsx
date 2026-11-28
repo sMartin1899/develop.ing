@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ProfileLink } from "./components/ProfileLink";
 import { ProfileRequiredLink } from "./components/ProfileRequired";
 
 const buttonClass =
@@ -17,9 +17,7 @@ export default function Home() {
         aria-label="Main sections"
         className="mt-6 flex w-full max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center"
       >
-        <Link href="/profile" className={buttonClass}>
-          Create a profile
-        </Link>
+        <ProfileLink className={buttonClass} />
         {/* These two need a profile: without one they show a message instead. */}
         <ProfileRequiredLink href="/calendar" className={buttonClass}>
           Calendar tracking

@@ -14,15 +14,23 @@ This is an app tracking your positive habits.
 
 It will allow users to record, track and receive advice over their daily activities and the ones they intend to improve.
 
-The full feature plan is in `Develop.ing.txt`.
-
 ### What it does now
 
-It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer and backup controls, but no habit features yet. The habit screens (profile, activity lists, weekly calendar, monthly summary) haven't been built.
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls and profile creation. The weekly calendar and monthly summary haven't been built.
 
-- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile, Calendar tracking and Activity summary. Each opens a "coming soon" placeholder page.
-- **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again.- **Profile required:** `/calendar` and `/summary` can't be used without a profile.
-  - **Having a profile:** means the `profile` collection (`developing:profile`) has an item. `useHasProfile()` in `lib/profile.ts` checks this. The profile page doesn't create one yet, so for now both pages are always blocked.
+- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary. Calendar tracking and Activity summary still open "coming soon" placeholder pages.
+- **Profile page (`/profile`):** without a profile it is the "Create a profile" form; once a profile exists it is the "Edit profile" form, filled in with the saved profile. Both have:
+  - **About you:** a required description of the user and their hobbies or interests, up to 500 characters.
+  - **Activities you already do regularly** and **Activities you want to get better at:** two lists.
+    - **Adding:** "+ Add activity" opens a small form for one activity: a name (required), how long it takes in minutes (required, 1–1440), how often as "N times per day/week/month" (required, N 1–100), and an optional purpose. **Add** (or Enter) checks it and puts it in the list; **Cancel** discards it.
+    - **The list:** shows each added activity on one compact line (name, then e.g. "1 h 30 min · 3 times per week", then the purpose), with **Remove**.
+    - **Unfinished activities:** if the user tries to create the profile while an activity form has something typed in it, saving is blocked until they press Add or Cancel. An empty open form is ignored.
+  - **Submit button** at the bottom: "Create a profile", or "Save changes" when editing. At least one activity is required across the two lists, since the calendar will need activities to choose from. Problems are shown next to each field and focus moves to the first one.
+  - **After saving:** the page shows "Your profile has been created" (or "Your changes have been saved") with buttons to Calendar tracking, Activity summary, Edit profile and home. Visiting `/profile` again opens the edit form. Editing updates the same profile (its `id` and `createdAt` are kept). Leaving the page without saving discards the changes.
+- **"Create a profile" vs "Edit profile":** links to the profile page use `profileLinkLabel()` from `lib/profile.ts` (the home button via `app/components/ProfileLink.tsx`, and the welcome window), so they say "Edit profile" once a profile exists. The "Create a profile" buttons in the profile-required message stay as they are, because that message only appears without a profile. The tab title is "Profile · Develop.ing", because the server can't tell whether a profile exists.
+- **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (or "Edit profile" if one exists; goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again.
+- **Profile required:** `/calendar` and `/summary` can't be used without a profile.
+  - **Having a profile:** means the `profile` collection (`developing:profile`) has an item. The profile page creates it. `lib/profile.ts` defines the `Profile` and `Activity` types, `useProfile()` (reads, creates or updates the profile) and `useHasProfile()` (checks whether one exists).
   - **Links:** clicking a link to these pages without a profile shows a window with the message "In order for you to use the other features of the app you have to create a profile first." and the buttons "Create a profile" and "Close", instead of opening the page.
   - **Direct address:** typing `/calendar` or `/summary` directly shows the same message on the page, with "Create a profile" and "Back to home".
   - **Rule for new code:** every link to a profile-only page must use `ProfileRequiredLink`, and every profile-only page must be wrapped in `RequireProfile`. Both are in `app/components/ProfileRequired.tsx`.
@@ -37,7 +45,7 @@ It's a single-user app that runs locally, with no backend, database or login. So
 | Route | File | Contents |
 |---|---|---|
 | `/` | `app/page.tsx` | Home page: app name, tagline, and buttons to the three sections below |
-| `/profile` | `app/profile/page.tsx` | Create a profile: "coming soon" placeholder |
+| `/profile` | `app/profile/page.tsx`, form in `app/profile/ProfileForm.tsx` | Create a profile form, or Edit profile form once a profile exists |
 | `/calendar` | `app/calendar/page.tsx` | Calendar tracking: "coming soon" placeholder. Needs a profile. |
 | `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder. Needs a profile. |
 
