@@ -7,3 +7,63 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## About this app
+
+This is an app tracking your positive habits.
+
+It will allow users to record, track and receive advice over their daily activities and the ones they intend to improve.
+
+The full feature plan is in `Develop.ing.txt`.
+
+### What it does now
+
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer and backup controls, but no habit features yet. The habit screens (profile, activity lists, weekly calendar, monthly summary) haven't been built.
+
+- **Home page:** still the placeholder text from the starter template.
+- **Top bar (on every page):**
+  - A Home link.
+  - A status message saying whether the browser agreed to protect the app's data.
+  - **Export backup:** downloads all app data as a JSON file.
+  - **Import backup:** replaces all app data with a backup file, after asking the user to confirm.
+
+### Pages
+
+| Route | File | Contents |
+|---|---|---|
+| `/` | `app/page.tsx` | Placeholder home page |
+
+The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
+
+## Stack
+
+- Next.js 16 (App Router; pages live in `app/`)
+- React 19
+- TypeScript
+- Tailwind CSS 4 for styling
+
+## Data storage
+
+- **Where data lives:** in the browser's `localStorage`. There's no backend. Data survives reloads and closing and reopening the tab.
+- **Format:** each list of items is saved as a JSON array under its own key with the prefix `developing:`, e.g. `developing:activities`. Every item has a string `id`.
+- **`lib/storage.ts`:** the only file that touches browser storage. It reads and writes lists, notifies the app of changes (including changes from other tabs), asks the browser to protect the data with `navigator.storage.persist()`, and handles backup export and import.
+  - Failed saves throw a `StorageError`.
+  - Unreadable stored data is read as an empty list.
+  - Import checks the whole file before changing anything, and restores the previous data if saving fails partway.
+- **`lib/useStoredList.ts`:** in components, use `useStoredList<T>("collection")`. It returns `{ items, ready, add, update, remove }`, and each change is saved immediately. `ready` is false during server rendering, so screens can show a loading state instead of an empty list.
+- **Data can still be lost:** the browser may delete it if the user clears site data, uses a private window, or the disk runs low. Safari can also delete it after 7 days without a visit. Export backup is the safety net.
+- **Data belongs to the exact address:** use `http://localhost:3000`. Running on another port shows empty data.
+
+## Running it
+
+- `npm install`: install dependencies
+- `npm run dev`: start the dev server at http://localhost:3000. If port 3000 is busy, free it rather than using the port Next.js offers instead, or your saved data won't appear.
+- `npm run build` then `npm run start`: production build and run, also at http://localhost:3000
+- `npm run lint`: check the code
+
+## Rules
+
+- Keep the generated Next.js block above unchanged. Add project notes below it.
+- Every shared document must be shared on purpose: by default only the owner can see a document, and sharing with a third party must be an explicit action that can be revoked.
+- Use TypeScript and Tailwind for all new code. Don't add a new library without saying why.
+- Run `npm run lint` before you call a change done.
