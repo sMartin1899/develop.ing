@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { StorageControls } from "./components/StorageControls";
+import { WelcomeDialog } from "./components/WelcomeDialog";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <StorageControls />
         </nav>
         {children}
+        <WelcomeDialog />
       </body>
     </html>
   );

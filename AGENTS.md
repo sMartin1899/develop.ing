@@ -21,6 +21,7 @@ The full feature plan is in `Develop.ing.txt`.
 It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer and backup controls, but no habit features yet. The habit screens (profile, activity lists, weekly calendar, monthly summary) haven't been built.
 
 - **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile, Calendar tracking and Activity summary. Each opens a "coming soon" placeholder page.
+- **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again. The "must create a profile first" rule isn't enforced yet: the other pages are still reachable without a profile.
 - **Top bar (on every page):**
   - A Home link.
   - A status message saying whether the browser agreed to protect the app's data.
