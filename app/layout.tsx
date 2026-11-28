@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { ProfileLink } from "./components/ProfileLink";
 import { StorageControls } from "./components/StorageControls";
 import { WelcomeDialog } from "./components/WelcomeDialog";
 import "./globals.css";
@@ -29,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <nav className="flex flex-wrap items-center gap-6 px-6 py-4">
           <Link href="/">Home</Link>
+          {/* Says "Create a profile", or "Edit profile" once one exists. */}
+          <ProfileLink />
           <StorageControls />
         </nav>
         {children}
