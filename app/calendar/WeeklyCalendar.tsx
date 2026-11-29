@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { toDateKey, useCalendarEntries } from "@/lib/calendar";
+import { formatSlotLength, slotLength, toDateKey, useCalendarEntries } from "@/lib/calendar";
 import { useProfile } from "@/lib/profile";
 import { SlotDialog } from "./SlotDialog";
 
@@ -185,6 +185,7 @@ export function WeeklyCalendar() {
                   {hours.map((hour) => {
                     const entry = entryFor(toDateKey(day), hour);
                     const name = entry ? activityName(entry.activityId) : null;
+                    const minutes = entry ? slotLength(entry) : 60;
                     return (
                       <td
                         key={hour}
@@ -195,14 +196,30 @@ export function WeeklyCalendar() {
                         <button
                           type="button"
                           onClick={() => setOpenSlot({ day, hour })}
-                          aria-label={`${slotLabel(day, hour)}: ${name ?? "empty"}`}
-                          className={`flex h-full w-full items-center justify-center rounded-md px-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
-                            name
-                              ? "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-                              : "text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                          aria-label={`${slotLabel(day, hour)}: ${
+                            entry ? `${name}, ${formatSlotLength(minutes)}` : "empty"
+                          }`}
+                          className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-md px-1 text-xs focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
+                            entry
+                              ? "border border-sky-300 hover:border-sky-500 dark:border-sky-800 dark:hover:border-sky-500"
+                              : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
                           }`}
                         >
-                          <span className="line-clamp-2 break-words">{name ?? ""}</span>
+                          {entry && (
+                            <>
+                              {/* Coloured from the left in proportion to the length: 30 min fills half. */}
+                              <span
+                                aria-hidden="true"
+                                data-fill
+                                className="absolute inset-y-0 left-0 bg-sky-200 dark:bg-sky-800"
+                                style={{ width: `${(minutes / 60) * 100}%` }}
+                              />
+                              <span className="relative line-clamp-1 font-medium break-all">{name}</span>
+                              <span className="relative text-[0.7rem] text-zinc-600 dark:text-zinc-300">
+                                {formatSlotLength(minutes)}
+                              </span>
+                            </>
+                          )}
                         </button>
                       </td>
                     );
@@ -217,10 +234,10 @@ export function WeeklyCalendar() {
       {openSlot && profile && (
         <SlotDialog
           slotLabel={slotLabel(openSlot.day, openSlot.hour)}
-          currentActivityId={entryFor(toDateKey(openSlot.day), openSlot.hour)?.activityId ?? null}
+          current={entryFor(toDateKey(openSlot.day), openSlot.hour)}
           regularActivities={profile.regularActivities}
           goalActivities={profile.goalActivities}
-          onSave={(activityId) => saveSlot(toDateKey(openSlot.day), openSlot.hour, activityId)}
+          onSave={(fields) => saveSlot(toDateKey(openSlot.day), openSlot.hour, fields)}
           onClose={() => setOpenSlot(null)}
         />
       )}

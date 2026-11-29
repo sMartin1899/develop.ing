@@ -16,7 +16,24 @@ export type CalendarEntry = StoredItem & {
   hour: number;
   /** An activity id from the profile's regular or goal activities. */
   activityId: string;
+  /** How much of the hour the activity took: 15, 30, 45 or 60 minutes. */
+  durationMinutes: SlotLength;
+  /** Optional details about what the user did. */
+  notes: string;
 };
+
+/** The lengths a slot can be filled for, in the order they're offered. */
+export const SLOT_LENGTHS = [60, 45, 30, 15] as const;
+export type SlotLength = (typeof SLOT_LENGTHS)[number];
+
+export const formatSlotLength = (minutes: SlotLength) =>
+  minutes === 60 ? "1 hour" : `${minutes} min`;
+
+/** The slot's length, treating entries saved before lengths existed as 1 hour. */
+export const slotLength = (entry: CalendarEntry): SlotLength =>
+  SLOT_LENGTHS.includes(entry.durationMinutes) ? entry.durationMinutes : 60;
+
+export type SlotFields = Pick<CalendarEntry, "activityId" | "durationMinutes" | "notes">;
 
 /** Local "YYYY-MM-DD" for a date (not UTC, so the day never shifts). */
 export function toDateKey(date: Date) {
@@ -31,11 +48,11 @@ export function useCalendarEntries() {
   const entryFor = (date: string, hour: number) =>
     items.find((e) => e.date === date && e.hour === hour) ?? null;
 
-  /** Sets the slot's activity, creating the entry or updating the existing one. */
-  function saveSlot(date: string, hour: number, activityId: string) {
+  /** Fills the slot, creating the entry or updating the existing one. */
+  function saveSlot(date: string, hour: number, fields: SlotFields) {
     const existing = entryFor(date, hour);
-    if (existing) update(existing.id, { activityId });
-    else add({ date, hour, activityId });
+    if (existing) update(existing.id, fields);
+    else add({ date, hour, ...fields });
   }
 
   return { ready, entryFor, saveSlot };
