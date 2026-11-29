@@ -15,6 +15,7 @@ import {
 import { formatDuration } from "@/lib/format";
 import {
   FREQUENCY_PERIODS,
+  isActivityComplete,
   profileLinkLabel,
   useProfile,
   type Activity,
@@ -154,6 +155,11 @@ function ProfileEditor({
     // The calendar needs at least one activity to pick from.
     if (activities.regular.length + activities.goal.length === 0)
       found.activities = "Add at least one activity to either list.";
+    // Activities saved with missing details (e.g. from an old backup) can't
+    // be edited, so they have to be removed and added again.
+    else if (![...activities.regular, ...activities.goal].every(isActivityComplete))
+      found.activities =
+        "Some activities are missing details (marked below). Remove them and add them again.";
 
     setErrors(found);
     setSaveError(null);
@@ -360,6 +366,11 @@ function ActivityList({
               >
                 <div className="min-w-0">
                   <p className="font-medium break-words">{activity.name}</p>
+                  {!isActivityComplete(activity) && (
+                    <p className={`${errorText} font-medium`}>
+                      Missing details: remove it and add it again.
+                    </p>
+                  )}
                   <p className="text-sm text-muted">
                     {formatDuration(activity.durationMinutes)} · {formatFrequency(activity)}
                   </p>
