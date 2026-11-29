@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, type ComponentProps, type ReactNode } from "react";
 import { PROFILE_REQUIRED_MESSAGE, useHasProfile } from "@/lib/profile";
+import { card, dialogClass, primaryButton, secondaryButton } from "./ui";
 
 /**
  * Wraps a page that needs a profile. Without one, shows the
@@ -15,15 +16,17 @@ export function RequireProfile({ children }: { children: ReactNode }) {
   if (!ready) return <main className="flex-1" />;
   if (hasProfile) return children;
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-32 text-center">
-      <p className="max-w-md text-lg font-medium">{PROFILE_REQUIRED_MESSAGE}</p>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Link href="/profile" className={primaryButton}>
-          Create a profile
-        </Link>
-        <Link href="/" className={secondaryButton}>
-          Back to home
-        </Link>
+    <main className="flex flex-1 flex-col items-center justify-center px-6 py-24">
+      <div className={`${card} flex max-w-md flex-col items-center gap-6 p-8 text-center`}>
+        <p className="text-lg font-medium">{PROFILE_REQUIRED_MESSAGE}</p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href="/profile" className={primaryButton}>
+            Create a profile
+          </Link>
+          <Link href="/" className={secondaryButton}>
+            Back to home
+          </Link>
+        </div>
       </div>
     </main>
   );
@@ -61,7 +64,7 @@ export function ProfileRequiredLink({
       <dialog
         ref={dialogRef}
         aria-label="Profile required"
-        className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-white p-6 text-center text-zinc-900 shadow-xl backdrop:bg-black/50 sm:p-8 dark:bg-zinc-900 dark:text-zinc-100"
+        className={`${dialogClass} w-[min(28rem,calc(100%-2rem))] text-center`}
       >
         <p className="text-lg font-medium">{PROFILE_REQUIRED_MESSAGE}</p>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
@@ -83,8 +86,3 @@ export function ProfileRequiredLink({
     </>
   );
 }
-
-const primaryButton =
-  "rounded-lg bg-zinc-900 px-5 py-2.5 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
-const secondaryButton =
-  "rounded-lg border border-zinc-300 px-5 py-2.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";

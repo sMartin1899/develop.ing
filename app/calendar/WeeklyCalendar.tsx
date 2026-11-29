@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatSlotLength, slotLength, toDateKey, useCalendarEntries } from "@/lib/calendar";
 import { useProfile } from "@/lib/profile";
 import { ScrollArea } from "../components/ScrollArea";
+import { pill, selectedPill, unselectedPill } from "../components/ui";
 import { SlotDialog } from "./SlotDialog";
 
 /** The day is split into three 8-hour blocks; the calendar shows one at a time. */
@@ -15,6 +16,20 @@ const BLOCKS = [
 type BlockId = (typeof BLOCKS)[number]["id"];
 
 const HOURS_PER_BLOCK = 8;
+
+/**
+ * Each weekday's cell gets its own shade of sage, from Monday (lightest) to
+ * Sunday (deepest). Today's cell stays sand so it stands out.
+ */
+const DAY_SHADES = [
+  "bg-[#f1f5ee]",
+  "bg-[#e8efe3]",
+  "bg-[#dfe9d8]",
+  "bg-[#d5e1cd]",
+  "bg-[#cbdac2]",
+  "bg-[#c0d1b6]",
+  "bg-[#b5c9aa]",
+];
 const DAYS_PER_WEEK = 7;
 
 /** "3 AM", "12 PM", "12 AM" for an hour 0–23 (or later, wrapping past midnight). */
@@ -60,8 +75,7 @@ function slotLabel(day: Date, hour: number) {
   return `${date.replace(",", "")}, ${formatHour(hour)}–${formatHour(hour + 1)}`;
 }
 
-const navButton =
-  "rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100";
+const navButton = `${pill} ${unselectedPill} disabled:cursor-default disabled:opacity-50 disabled:hover:bg-paper disabled:hover:border-line`;
 
 export function WeeklyCalendar() {
   const [weekOffset, setWeekOffset] = useState(0);
@@ -83,7 +97,7 @@ export function WeeklyCalendar() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-medium" aria-live="polite">
+        <h2 className="text-lg font-semibold text-ink" aria-live="polite">
           {formatWeekRange(days[0], days[DAYS_PER_WEEK - 1])}
         </h2>
         <div className="flex flex-wrap gap-2">
@@ -116,11 +130,7 @@ export function WeeklyCalendar() {
               aria-selected={selected}
               aria-controls="calendar-grid"
               onClick={() => setBlockId(b.id)}
-              className={`rounded-lg px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
-                selected
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-              }`}
+              className={`${pill} ${selected ? selectedPill : unselectedPill}`}
             >
               {b.label}{" "}
               <span className="font-normal opacity-75">
@@ -140,7 +150,7 @@ export function WeeklyCalendar() {
         aria-labelledby={`tab-${block.id}`}
         tabIndex={0}
         leftInset="7rem"
-        className="rounded-lg border border-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:border-zinc-800 dark:focus-visible:outline-zinc-100"
+        className="rounded-lg border border-line bg-paper shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean-600"
       >
         <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
           <caption className="sr-only">
@@ -150,7 +160,7 @@ export function WeeklyCalendar() {
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 w-28 bg-zinc-50 px-3 py-2 text-left font-medium dark:bg-zinc-900"
+                className="sticky left-0 z-10 w-28 bg-sage-50 px-3 py-2 text-left font-medium"
               >
                 <span className="sr-only">Day</span>
               </th>
@@ -158,7 +168,7 @@ export function WeeklyCalendar() {
                 <th
                   key={hour}
                   scope="col"
-                  className="border-l border-zinc-200 bg-zinc-50 px-2 py-2 text-center font-medium dark:border-zinc-800 dark:bg-zinc-900"
+                  className="border-l border-line bg-sage-50 px-2 py-2 text-center text-xs font-medium tracking-wide text-muted uppercase"
                 >
                   {formatHour(hour)}
                 </th>
@@ -166,23 +176,23 @@ export function WeeklyCalendar() {
             </tr>
           </thead>
           <tbody>
-            {days.map((day) => {
+            {days.map((day, dayIndex) => {
               const isToday = isSameDay(day, today);
               return (
-                <tr key={day.toISOString()} className="border-t border-zinc-200 dark:border-zinc-800">
+                <tr key={day.toISOString()} className="border-t border-line">
                   <th
                     scope="row"
                     aria-current={isToday ? "date" : undefined}
                     className={`sticky left-0 z-10 px-3 py-3 text-left font-medium ${
                       isToday
-                        ? "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-                        : "bg-background"
+                        ? "bg-sand-100 text-sand-700"
+                        : DAY_SHADES[dayIndex]
                     }`}
                   >
                     <span className="block">
                       {day.toLocaleDateString("en-GB", { weekday: "long" })}
                     </span>
-                    <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    <span className={`block text-xs font-normal ${isToday ? "text-sand-700" : "text-ink/70"}`}>
                       {day.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                     </span>
                   </th>
@@ -193,9 +203,7 @@ export function WeeklyCalendar() {
                     return (
                       <td
                         key={hour}
-                        className={`h-14 border-l border-zinc-200 p-1 dark:border-zinc-800 ${
-                          isToday ? "bg-amber-50/40 dark:bg-amber-950/30" : ""
-                        }`}
+                        className={`h-14 border-l border-line p-1 ${isToday ? "bg-sand-50" : ""}`}
                       >
                         <button
                           type="button"
@@ -203,10 +211,10 @@ export function WeeklyCalendar() {
                           aria-label={`${slotLabel(day, hour)}: ${
                             entry ? `${name}, ${formatSlotLength(minutes)}` : "empty"
                           }`}
-                          className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-md px-1 text-xs focus-visible:outline-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
+                          className={`relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-md px-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ocean-600 ${
                             entry
-                              ? "border border-sky-300 hover:border-sky-500 dark:border-sky-800 dark:hover:border-sky-500"
-                              : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                              ? "border border-sage-300 bg-white hover:border-sage-600"
+                              : "hover:bg-sage-50"
                           }`}
                         >
                           {entry && (
@@ -215,11 +223,11 @@ export function WeeklyCalendar() {
                               <span
                                 aria-hidden="true"
                                 data-fill
-                                className="absolute inset-y-0 left-0 bg-sky-200 dark:bg-sky-800"
+                                className="absolute inset-y-0 left-0 bg-sage-200"
                                 style={{ width: `${(minutes / 60) * 100}%` }}
                               />
-                              <span className="relative line-clamp-1 font-medium break-all">{name}</span>
-                              <span className="relative text-[0.7rem] text-zinc-600 dark:text-zinc-300">
+                              <span className="relative line-clamp-1 font-medium break-all text-ink">{name}</span>
+                              <span className="relative text-[0.7rem] text-sage-700">
                                 {formatSlotLength(minutes)}
                               </span>
                             </>
@@ -247,7 +255,7 @@ export function WeeklyCalendar() {
       )}
 
       {block.id === "evening" && (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        <p className="text-sm text-muted">
           Evening runs past midnight: 12 AM to 3 AM belongs to the evening of the day in that row.
         </p>
       )}

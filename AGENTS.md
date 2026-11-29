@@ -108,6 +108,25 @@ The shared layout, with the top bar and the bottom line, is in `app/layout.tsx`.
 - TypeScript
 - Tailwind CSS 4 for styling
 
+## Design
+
+Light, warm and calm, inspired by a soft habit-tracker style. Light theme only (no dark mode).
+
+- **Colours (`app/globals.css`, Tailwind theme):**
+  - `cream`: page background; `paper`: cards, top bar and windows; `line`: borders; `ink`: text; `muted`: secondary text.
+  - `sage`: progress and filled or selected states (filled calendar blocks, selected tabs and summary page links, gains in the ranking, usual activities).
+  - `ocean` (dusty blue): main actions (primary buttons, focus outlines, scroll arrows).
+  - `sand`: highlights (today in the calendar, the advice text, the "create your profile first" note, activities to get better at, the "not protected" dot).
+  - `clay`: losses in the ranking, errors and Remove.
+  - Each has a few shades, e.g. `sage-50` to `sage-700`; see `globals.css`.
+- **Font:** Inter (`next/font/google`).
+- **Shapes:** cards and windows `rounded-lg` (8px) with a soft border and small shadow; buttons and inputs `rounded-md`; tabs and page links are rounded pills.
+- **Shared classes (`app/components/ui.ts`):** `primaryButton`, `secondaryButton`, `ghostButton`, `pill` with `selectedPill` / `unselectedPill`, `card`, `inputClass`, `dialogClass`, `errorText`, `tableHead`, `tableRow`. Use these in new code instead of writing button, card or window styles again.
+- **Calendar weekdays:** each weekday cell has its own shade of sage, Monday lightest to Sunday deepest (`DAY_SHADES` in `app/calendar/WeeklyCalendar.tsx`). Today's cell stays sand.
+- **Profile activities:** every added activity is a card with its own pastel background (`ACTIVITY_TINTS` in `app/profile/ProfileForm.tsx`, 8 colours; the "get better at" list starts halfway through so the two lists don't begin with the same colour; colours repeat after 8).
+- **Dropdowns (`app/components/Dropdown.tsx`):** the summary's Year and Month fields are pill-shaped custom dropdowns instead of native selects (a native select's list can't be styled). The list fades in (300 ms); options highlight with a slow fade (500 ms) on mouse movement or arrow keys; the chosen option is bold with a ✓. Keyboard: Enter/Space/↓ opens, ↑ ↓ Home End move, Enter/Space chooses, Esc or Tab closes, typing a letter jumps to the next option starting with it; clicking outside closes. The button has `data-value` with the current value and options have `data-value`. Use `Dropdown` for any new choice fields.
+- **Distinct touches:** a sprout mark next to "Home"; a decorative progress ring above the home title; the home section buttons are cards with a coloured ring (sage, ocean, sand); coloured dots next to section titles (About you ocean, usual activities sage, activities to get better at sand).
+
 ## Data storage
 
 - **Where data lives:** in the browser's `localStorage`. There's no backend. Data survives reloads and closing and reopening the tab.

@@ -67,15 +67,15 @@ function Edge({ side, inset, onClick }: { side: "left" | "right"; inset: string;
       // as soon as the table is, even when the table is taller than the screen.
       className={`pointer-events-none absolute inset-y-px flex w-14 items-start pt-1 ${
         right
-          ? "justify-end rounded-r-lg bg-linear-to-l from-background via-background/70 to-transparent pr-1.5"
-          : "justify-start bg-linear-to-r from-background via-background/70 to-transparent pl-1.5"
+          ? "justify-end rounded-r-lg bg-linear-to-l from-paper via-paper/70 to-transparent pr-1.5"
+          : "justify-start bg-linear-to-r from-paper via-paper/70 to-transparent pl-1.5"
       }`}
     >
       <button
         type="button"
         onClick={onClick}
         aria-label={right ? "Scroll right to see more" : "Scroll left"}
-        className="pointer-events-auto flex size-8 items-center justify-center rounded-full border border-zinc-300 bg-background text-xl leading-none shadow-md hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:border-zinc-700 dark:hover:bg-zinc-800 dark:focus-visible:outline-zinc-100"
+        className="pointer-events-auto flex size-8 items-center justify-center rounded-full border border-line bg-paper text-xl leading-none text-ocean-600 shadow-md hover:bg-ocean-50 focus-visible:outline-2 focus-visible:outline-ocean-600"
       >
         <span aria-hidden="true">{right ? "›" : "‹"}</span>
       </button>

@@ -25,21 +25,21 @@ export function ActivityRanking() {
         <h2 id="ranking-title" className="text-xl font-semibold tracking-tight">
           Activity ranking
         </h2>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           Time spent on each activity in {monthLabel(year, month)}, compared with{" "}
           {monthLabel(prev.year, prev.month)}.
         </p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+        <p className="rounded-lg border border-dashed border-line bg-paper/60 p-6 text-muted">
           No activities were recorded in {monthLabel(year, month)} or{" "}
           {monthLabel(prev.year, prev.month)}.
         </p>
       ) : (
-        <ScrollArea className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <ScrollArea className="rounded-lg border border-line bg-paper shadow-sm">
           <table className="w-full min-w-[28rem] border-collapse text-left">
-            <thead className="bg-zinc-50 text-sm dark:bg-zinc-900">
+            <thead className="bg-sage-50 text-sm text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Activity</th>
                 <th scope="col" className="px-4 py-3 font-medium">Time</th>
@@ -52,12 +52,12 @@ export function ActivityRanking() {
               {rows.map((row) => (
                 <tr
                   key={row.activityId}
-                  className={`border-t border-zinc-200 dark:border-zinc-800 ${
-                    row.minutes === 0 ? "text-zinc-500 dark:text-zinc-400" : ""
+                  className={`border-t border-line ${
+                    row.minutes === 0 ? "text-muted" : ""
                   }`}
                 >
                   <th scope="row" className="px-4 py-3 font-medium">
-                    <span className="mr-3 inline-block min-w-8 tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <span className="mr-3 inline-block min-w-8 tabular-nums text-muted">
                       #{row.position}
                     </span>
                     <span className="break-words">{row.name}</span>
@@ -80,7 +80,7 @@ export function ActivityRanking() {
 function Change({ places }: { places: number }) {
   if (places === 0) {
     return (
-      <span className="text-zinc-500 dark:text-zinc-400">
+      <span className="text-muted">
         <span aria-hidden="true">–</span>
         <span className="sr-only">No change</span>
       </span>
@@ -91,7 +91,7 @@ function Change({ places }: { places: number }) {
   return (
     <span
       className={`font-medium tabular-nums ${
-        gained ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"
+        gained ? "text-sage-700" : "text-clay-700"
       }`}
     >
       <span aria-hidden="true">

@@ -27,20 +27,20 @@ export function AverageActivityTime() {
         <h2 id="average-title" className="text-xl font-semibold tracking-tight">
           Average activity time
         </h2>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           Activities used in {label}. The average per week is the month&apos;s total divided by{" "}
           {weeks} weeks ({days} days ÷ 7).
         </p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+        <p className="rounded-lg border border-dashed border-line bg-paper/60 p-6 text-muted">
           No activities were recorded in {label}.
         </p>
       ) : (
-        <ScrollArea className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <ScrollArea className="rounded-lg border border-line bg-paper shadow-sm">
           <table className="w-full min-w-[28rem] border-collapse text-left">
-            <thead className="bg-zinc-50 text-sm dark:bg-zinc-900">
+            <thead className="bg-sage-50 text-sm text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Activity</th>
                 <th scope="col" className="px-4 py-3 font-medium">Average per week</th>
@@ -49,7 +49,7 @@ export function AverageActivityTime() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.activityId} className="border-t border-zinc-200 dark:border-zinc-800">
+                <tr key={row.activityId} className="border-t border-line">
                   <th scope="row" className="px-4 py-3 font-medium break-words">
                     {row.name}
                   </th>

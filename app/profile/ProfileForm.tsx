@@ -4,6 +4,14 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { newId, StorageError } from "@/lib/storage";
 import { ProfileRequiredLink } from "../components/ProfileRequired";
+import {
+  card,
+  errorText,
+  ghostButton,
+  inputClass as baseInput,
+  primaryButton,
+  secondaryButton,
+} from "../components/ui";
 import { formatDuration } from "@/lib/format";
 import {
   FREQUENCY_PERIODS,
@@ -66,6 +74,24 @@ const formatFrequency = (a: Activity) =>
 
 const withoutKeys = (errors: Errors, ...keys: string[]): Errors =>
   Object.fromEntries(Object.entries(errors).filter(([k]) => !keys.includes(k)));
+
+/**
+ * Background (and matching border) for each added activity, so every activity
+ * in the lists has its own colour. The "get better at" list starts halfway
+ * through, so the two lists don't begin with the same colour.
+ */
+const ACTIVITY_TINTS = [
+  "bg-sage-100 border-sage-200",
+  "bg-sand-100 border-sand-200",
+  "bg-ocean-100 border-[#c9d7e3]",
+  "bg-clay-100 border-[#ebcbbf]",
+  "bg-[#ece6f2] border-[#dcd2e7]",
+  "bg-[#dcecea] border-[#c3dedb]",
+  "bg-[#f8e6d6] border-[#efd2b8]",
+  "bg-[#ebe8df] border-[#dcd7c9]",
+];
+const tintFor = (listId: string, index: number) =>
+  ACTIVITY_TINTS[(index + (listId === "goal" ? 4 : 0)) % ACTIVITY_TINTS.length];
 
 const UNFINISHED ="Press Add to save this activity, or Cancel to discard it.";
 
@@ -174,18 +200,19 @@ function ProfileEditor({
         <h1 className="text-3xl font-semibold tracking-tight">
           {profileLinkLabel(isEdit)}
         </h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           {isEdit
             ? "Update your description and the activities you track."
             : "Tell us about yourself and the activities you want to track."}
         </p>
       </div>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-10">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="description" className="text-lg font-semibold">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
+        <div className={`${card} flex flex-col gap-2 p-5 sm:p-6`}>
+          <label htmlFor="description" className="flex items-center gap-2 text-lg font-semibold">
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-ocean-500" />
             About you
           </label>
-          <p id="description-hint" className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p id="description-hint" className="text-sm text-muted">
             A short description of yourself and your hobbies or interests.
           </p>
           <textarea
@@ -200,7 +227,7 @@ function ProfileEditor({
           />
           <div className="flex justify-between gap-4 text-sm">
             <FieldError id="description-error" message={errors.description} />
-            <span id="description-count" className="ml-auto text-zinc-500">
+            <span id="description-count" className="ml-auto text-muted">
               {description.length}/{DESCRIPTION_MAX}
             </span>
           </div>
@@ -222,14 +249,14 @@ function ProfileEditor({
           {...listProps("goal")}
         />
 
-        <div className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <div className="flex flex-col gap-3 pt-2">
           {errors.activities && (
-            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+            <p role="alert" className={`${errorText} font-medium`}>
               {errors.activities}
             </p>
           )}
           {saveError && (
-            <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+            <p role="alert" className={`${errorText} font-medium`}>
               {saveError}
             </p>
           )}
@@ -306,149 +333,161 @@ function ActivityList({
     draft && onDraftChange({ ...draft, ...changes });
 
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-2 text-lg font-semibold">{title}</legend>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{hint}</p>
+    <div className={`${card} p-5 sm:p-6`}>
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-2 flex items-center gap-2 text-lg font-semibold">
+          {/* Usual activities are sage, the ones to get better at are sand. */}
+          <span
+            aria-hidden="true"
+            className={`size-2.5 rounded-full ${id === "goal" ? "bg-sand-400" : "bg-sage-500"}`}
+          />
+          {title}
+        </legend>
+        <p className="text-sm text-muted">{hint}</p>
 
-      {activities.length === 0 && !draft && (
-        <p className="rounded-lg border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-700">
-          No activities added yet.
-        </p>
-      )}
+        {activities.length === 0 && !draft && (
+          <p className="rounded-md border border-dashed border-line p-4 text-sm text-muted">
+            No activities added yet.
+          </p>
+        )}
 
-      {activities.length > 0 && (
-        <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {activities.map((activity) => (
-            <li key={activity.id} className="flex items-start justify-between gap-4 px-4 py-3">
-              <div className="min-w-0">
-                <p className="font-medium break-words">{activity.name}</p>
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  {formatDuration(activity.durationMinutes)} · {formatFrequency(activity)}
-                </p>
-                {activity.purpose && (
-                  <p className="text-sm break-words text-zinc-500">{activity.purpose}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => onRemove(activity.id)}
-                aria-label={`Remove ${activity.name}`}
-                className="shrink-0 text-sm text-red-700 underline-offset-4 hover:underline dark:text-red-400"
+        {activities.length > 0 && (
+          <ul className="flex flex-col gap-2">
+            {activities.map((activity, index) => (
+              <li
+                key={activity.id}
+                className={`flex items-start justify-between gap-4 rounded-md border px-4 py-3 ${tintFor(id, index)}`}
               >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <div className="min-w-0">
+                  <p className="font-medium break-words">{activity.name}</p>
+                  <p className="text-sm text-muted">
+                    {formatDuration(activity.durationMinutes)} · {formatFrequency(activity)}
+                  </p>
+                  {activity.purpose && (
+                    <p className="text-sm break-words text-muted">{activity.purpose}</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onRemove(activity.id)}
+                  aria-label={`Remove ${activity.name}`}
+                  className="shrink-0 rounded-md px-2 py-1 text-sm text-clay-700 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-ocean-600"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {draft ? (
-        <div
-          onKeyDown={handleKeyDown}
-          role="group"
-          aria-label={`New activity for "${title}"`}
-          className="grid gap-4 rounded-lg border border-zinc-300 bg-zinc-50 p-4 sm:grid-cols-2 dark:border-zinc-700 dark:bg-zinc-900/50"
-        >
-          <Field id={fieldId("name")} label="Name" error={draftErrors.name} className="sm:col-span-2">
-            <input
-              id={fieldId("name")}
-              value={draft.name}
-              onChange={(e) => update({ name: e.target.value })}
-              maxLength={60}
-              {...invalidProps(fieldId("name"), draftErrors.name)}
-            />
-          </Field>
-
-          <Field id={fieldId("duration")} label="How long it takes (minutes)" error={draftErrors.duration}>
-            <input
-              id={fieldId("duration")}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={1440}
-              value={draft.duration}
-              onChange={(e) => update({ duration: e.target.value })}
-              {...invalidProps(fieldId("duration"), draftErrors.duration)}
-            />
-          </Field>
-
-          <div className="flex flex-col gap-1">
-            <span id={fieldId("freq-label")} className="text-sm font-medium">
-              {frequencyLabel}
-            </span>
-            <div className="flex items-center gap-2" role="group" aria-labelledby={fieldId("freq-label")}>
+        {draft ? (
+          <div
+            onKeyDown={handleKeyDown}
+            role="group"
+            aria-label={`New activity for "${title}"`}
+            className="grid gap-4 rounded-md border border-sage-200 bg-sage-50 p-4 sm:grid-cols-2"
+          >
+            <Field id={fieldId("name")} label="Name" error={draftErrors.name} className="sm:col-span-2">
               <input
-                id={fieldId("timesPer")}
+                id={fieldId("name")}
+                value={draft.name}
+                onChange={(e) => update({ name: e.target.value })}
+                maxLength={60}
+                {...invalidProps(fieldId("name"), draftErrors.name)}
+              />
+            </Field>
+
+            <Field id={fieldId("duration")} label="How long it takes (minutes)" error={draftErrors.duration}>
+              <input
+                id={fieldId("duration")}
                 type="number"
                 inputMode="numeric"
                 min={1}
-                max={100}
-                aria-label="Number of times"
-                value={draft.timesPer}
-                onChange={(e) => update({ timesPer: e.target.value })}
-                {...invalidProps(fieldId("timesPer"), draftErrors.timesPer)}
-                className={`${inputClass(!!draftErrors.timesPer)} w-20`}
+                max={1440}
+                value={draft.duration}
+                onChange={(e) => update({ duration: e.target.value })}
+                {...invalidProps(fieldId("duration"), draftErrors.duration)}
               />
-              <span className="text-sm">times per</span>
-              <select
-                aria-label="Period"
-                value={draft.per}
-                onChange={(e) => update({ per: e.target.value as FrequencyPeriod })}
-                className={inputClass(false)}
-              >
-                {FREQUENCY_PERIODS.map((period) => (
-                  <option key={period} value={period}>
-                    {period}
-                  </option>
-                ))}
-              </select>
+            </Field>
+
+            <div className="flex flex-col gap-1">
+              <span id={fieldId("freq-label")} className="text-sm font-medium">
+                {frequencyLabel}
+              </span>
+              <div className="flex items-center gap-2" role="group" aria-labelledby={fieldId("freq-label")}>
+                <input
+                  id={fieldId("timesPer")}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={100}
+                  aria-label="Number of times"
+                  value={draft.timesPer}
+                  onChange={(e) => update({ timesPer: e.target.value })}
+                  {...invalidProps(fieldId("timesPer"), draftErrors.timesPer)}
+                  className={`${inputClass(!!draftErrors.timesPer)} w-20`}
+                />
+                <span className="text-sm">times per</span>
+                <select
+                  aria-label="Period"
+                  value={draft.per}
+                  onChange={(e) => update({ per: e.target.value as FrequencyPeriod })}
+                  className={inputClass(false)}
+                >
+                  {FREQUENCY_PERIODS.map((period) => (
+                    <option key={period} value={period}>
+                      {period}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FieldError id={`${fieldId("timesPer")}-error`} message={draftErrors.timesPer} />
             </div>
-            <FieldError id={`${fieldId("timesPer")}-error`} message={draftErrors.timesPer} />
+
+            <Field id={fieldId("purpose")} label="Purpose (optional)" className="sm:col-span-2">
+              <input
+                id={fieldId("purpose")}
+                value={draft.purpose}
+                onChange={(e) => update({ purpose: e.target.value })}
+                maxLength={150}
+                placeholder="e.g. stay fit, relax, learn something new"
+                className={inputClass(false)}
+              />
+            </Field>
+
+            {unfinishedError && (
+              <p role="alert" className={`${errorText} font-medium sm:col-span-2`}>
+                {unfinishedError}
+              </p>
+            )}
+
+            <div className="flex gap-3 sm:col-span-2">
+              <button
+                type="button"
+                onClick={addDraft}
+                data-focus-on-error={unfinishedError ? true : undefined}
+                className={primaryButton}
+              >
+                Add
+              </button>
+              <button type="button" onClick={closeDraft} className={ghostButton}>
+                Cancel
+              </button>
+            </div>
           </div>
-
-          <Field id={fieldId("purpose")} label="Purpose (optional)" className="sm:col-span-2">
-            <input
-              id={fieldId("purpose")}
-              value={draft.purpose}
-              onChange={(e) => update({ purpose: e.target.value })}
-              maxLength={150}
-              placeholder="e.g. stay fit, relax, learn something new"
-              className={inputClass(false)}
-            />
-          </Field>
-
-          {unfinishedError && (
-            <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2 dark:text-red-400">
-              {unfinishedError}
-            </p>
-          )}
-
-          <div className="flex gap-3 sm:col-span-2">
-            <button
-              type="button"
-              onClick={addDraft}
-              data-focus-on-error={unfinishedError ? true : undefined}
-              className={primaryButton}
-            >
-              Add
-            </button>
-            <button type="button" onClick={closeDraft} className={secondaryButton}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          ref={addButtonRef}
-          type="button"
-          onClick={openDraft}
-          className={`${secondaryButton} self-start`}
-          aria-label={`Add an activity to "${title}"`}
-        >
-          + Add activity
-        </button>
-      )}
-    </fieldset>
+        ) : (
+          <button
+            ref={addButtonRef}
+            type="button"
+            onClick={openDraft}
+            className={`${secondaryButton} self-start`}
+            aria-label={`Add an activity to "${title}"`}
+          >
+            + Add activity
+          </button>
+        )}
+      </fieldset>
+    </div>
   );
 }
 
@@ -479,7 +518,7 @@ function Field({
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="text-sm text-red-700 dark:text-red-400">
+    <p id={id} className={errorText}>
       {message}
     </p>
   );
@@ -499,12 +538,15 @@ function ProfileSaved({
   onEditAgain: () => void;
 }) {
   return (
-    <div role="status" className="flex flex-col items-center gap-6 py-16 text-center">
+    <div role="status" className={`${card} flex flex-col items-center gap-6 px-6 py-12 text-center`}>
+      <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-sage-100 text-2xl text-sage-700">
+        ✓
+      </span>
       <h1 className="text-3xl font-semibold tracking-tight">
         {kind === "created" ? "Your profile has been created" : "Your changes have been saved"}
       </h1>
       {kind === "created" && (
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           You can now use the other features of the app.
         </p>
       )}
@@ -526,13 +568,4 @@ function ProfileSaved({
   );
 }
 
-const inputClass = (invalid: boolean) =>
-  `rounded-lg border bg-white px-3 py-2 text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100 ${
-    invalid
-      ? "border-red-600 dark:border-red-400"
-      : "border-zinc-300 dark:border-zinc-700"
-  }`;
-const primaryButton =
-  "rounded-lg bg-zinc-900 px-5 py-2.5 text-center font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300";
-const secondaryButton =
-  "rounded-lg border border-zinc-300 px-5 py-2.5 text-center font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800";
+const inputClass = (invalid: boolean) => `${baseInput} ${invalid ? "border-clay-600" : ""}`;

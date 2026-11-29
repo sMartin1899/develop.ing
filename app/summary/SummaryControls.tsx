@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStoredList } from "@/lib/useStoredList";
 import { CALENDAR_COLLECTION, type CalendarEntry } from "@/lib/calendar";
+import { Dropdown } from "../components/Dropdown";
+import { pill, selectedPill, unselectedPill } from "../components/ui";
 import {
   MONTH_NAMES,
   monthQuery,
@@ -17,9 +19,6 @@ const PAGES = [
   { href: "/summary/average", label: "Average activity time" },
   { href: "/summary/advice", label: "Activity advice" },
 ] as const;
-
-const selectClass =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-950";
 
 /** Links between the three summary pages, and the year and month fields. */
 export function SummaryControls() {
@@ -53,11 +52,7 @@ export function SummaryControls() {
               key={page.href}
               href={`${page.href}${monthQuery(selected)}`}
               aria-current={current ? "page" : undefined}
-              className={`rounded-lg px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-zinc-100 ${
-                current
-                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                  : "border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
-              }`}
+              className={`${pill} ${current ? selectedPill : unselectedPill}`}
             >
               {page.label}
             </Link>
@@ -67,38 +62,30 @@ export function SummaryControls() {
 
       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor="summary-year" className="text-sm font-medium">
+          <label id="summary-year-label" htmlFor="summary-year" className="text-sm font-medium text-muted">
             Year
           </label>
-          <select
+          <Dropdown
             id="summary-year"
+            labelId="summary-year-label"
             value={selected.year}
-            onChange={(e) => choose({ year: Number(e.target.value) })}
-            className={selectClass}
-          >
-            {yearOptions.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </select>
+            options={yearOptions.map((year) => ({ value: year, label: String(year) }))}
+            onChange={(year) => choose({ year })}
+            className="w-32"
+          />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="summary-month" className="text-sm font-medium">
+          <label id="summary-month-label" htmlFor="summary-month" className="text-sm font-medium text-muted">
             Month
           </label>
-          <select
+          <Dropdown
             id="summary-month"
+            labelId="summary-month-label"
             value={selected.month}
-            onChange={(e) => choose({ month: Number(e.target.value) })}
-            className={selectClass}
-          >
-            {MONTH_NAMES.map((name, i) => (
-              <option key={name} value={i + 1}>
-                {name}
-              </option>
-            ))}
-          </select>
+            options={MONTH_NAMES.map((name, i) => ({ value: i + 1, label: name }))}
+            onChange={(month) => choose({ month })}
+            className="w-44"
+          />
         </div>
       </div>
     </div>

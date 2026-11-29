@@ -24,19 +24,19 @@ export function ActivityAdvice() {
         <h2 id="advice-title" className="text-xl font-semibold tracking-tight">
           Activity advice
         </h2>
-        <p className="text-zinc-600 dark:text-zinc-400">
+        <p className="text-muted">
           Your new activities (the ones you want to get better at) compared with your usual
           ones in {label}.
         </p>
       </div>
 
-      <p data-testid="advice-text" className="rounded-lg bg-zinc-50 p-5 leading-relaxed dark:bg-zinc-900">
+      <p data-testid="advice-text" className="rounded-lg border border-sand-200 bg-sand-50 p-5 leading-relaxed text-ink shadow-sm">
         {sentences.join(" ")}
       </p>
 
-      <ScrollArea className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+      <ScrollArea className="rounded-lg border border-line bg-paper shadow-sm">
         <table className="w-full min-w-[30rem] border-collapse text-left">
-          <thead className="bg-zinc-50 text-sm dark:bg-zinc-900">
+          <thead className="bg-sage-50 text-sm text-muted">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">Activities</th>
               <th scope="col" className="px-4 py-3 font-medium">Practiced</th>
@@ -76,10 +76,10 @@ function GroupRow({
   hasTime: boolean;
 }) {
   return (
-    <tr className="border-t border-zinc-200 dark:border-zinc-800">
+    <tr className="border-t border-line">
       <th scope="row" className="px-4 py-3 font-medium">
         {name}
-        <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">{hint}</span>
+        <span className="block text-xs font-normal text-muted">{hint}</span>
       </th>
       <td className="px-4 py-3 tabular-nums">
         {stats.practiced} of {stats.listed}

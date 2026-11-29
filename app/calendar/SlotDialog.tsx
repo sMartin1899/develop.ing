@@ -9,6 +9,13 @@ import {
 } from "@/lib/calendar";
 import type { Activity } from "@/lib/profile";
 import { StorageError } from "@/lib/storage";
+import {
+  dialogClass,
+  errorText,
+  inputClass,
+  primaryButton,
+  secondaryButton,
+} from "../components/ui";
 
 export const ACTIVITY_REQUIRED_MESSAGE =
   "This is a mandatory field. Please choose an activity.";
@@ -97,7 +104,7 @@ export function SlotDialog({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="slot-title"
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl bg-white p-6 text-zinc-900 shadow-xl backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
+      className={`${dialogClass} w-[min(28rem,calc(100%-2rem))]`}
     >
       <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
         <h2 id="slot-title" className="text-xl font-semibold tracking-tight">
@@ -165,7 +172,7 @@ export function SlotDialog({
         </Field>
 
         {errors.save && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className={errorText}>
             {errors.save}
           </p>
         )}
@@ -174,13 +181,13 @@ export function SlotDialog({
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-lg border border-zinc-300 px-5 py-2.5 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800"
+            className={secondaryButton}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="rounded-lg bg-zinc-900 px-5 py-2.5 font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            className={primaryButton}
           >
             Save
           </button>
@@ -190,8 +197,6 @@ export function SlotDialog({
   );
 }
 
-const inputClass =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-2 aria-invalid:border-red-600 dark:border-zinc-700 dark:bg-zinc-950 dark:aria-invalid:border-red-400";
 
 /** A label, the control, and its error message underneath. */
 function Field({
@@ -213,11 +218,11 @@ function Field({
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-medium">
         {label} {required && <span aria-hidden="true">*</span>}
-        {hint && <span className="font-normal text-zinc-500 dark:text-zinc-400">{hint}</span>}
+        {hint && <span className="font-normal text-muted">{hint}</span>}
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p id={`${id}-error`} role="alert" className={errorText}>
           {error}
         </p>
       )}
