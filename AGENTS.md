@@ -16,9 +16,9 @@ It will allow users to record, track and receive advice over their daily activit
 
 ### What it does now
 
-It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls and profile creation. The weekly calendar and monthly summary haven't been built.
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation and the weekly calendar. The monthly summary hasn't been built.
 
-- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary. Calendar tracking and Activity summary still open "coming soon" placeholder pages.
+- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary. Activity summary still opens a "coming soon" placeholder page.
 - **Profile page (`/profile`):** without a profile it is the "Create a profile" form; once a profile exists it is the "Edit profile" form, filled in with the saved profile. Both have:
   - **About you:** a required description of the user and their hobbies or interests, up to 500 characters.
   - **Activities you already do regularly** and **Activities you want to get better at:** two lists.
@@ -27,6 +27,13 @@ It's a single-user app that runs locally, with no backend, database or login. So
     - **Unfinished activities:** if the user tries to create the profile while an activity form has something typed in it, saving is blocked until they press Add or Cancel. An empty open form is ignored.
   - **Submit button** at the bottom: "Create a profile", or "Save changes" when editing. At least one activity is required across the two lists, since the calendar will need activities to choose from. Problems are shown next to each field and focus moves to the first one.
   - **After saving:** the page shows "Your profile has been created" (or "Your changes have been saved") with buttons to Calendar tracking, Activity summary, Edit profile and home. Visiting `/profile` again opens the edit form. Editing updates the same profile (its `id` and `createdAt` are kept). Leaving the page without saving discards the changes.
+- **Calendar page (`/calendar`, `app/calendar/WeeklyCalendar.tsx`):** one week at a time, Monday to Sunday.
+  - **Layout:** weekday names (with the date) in a column on the left, hours across the top, one block per hour. Today's row is highlighted.
+  - **Time of day:** three tabs, each showing 8 hours: Morning 3 AM–11 AM, Midday 11 AM–7 PM, Evening 7 PM–3 AM. Evening's 12 AM–3 AM belong to the evening of that row's day; a note under the grid says so.
+  - **Weeks:** opens on the current week, with "‹ Previous week", "This week" and "Next week ›".
+  - **Narrow screens:** the grid scrolls sideways with a scroll bar at the bottom; the weekday column stays in place.
+  - **Filling a slot:** clicking an hour block opens a window (`app/calendar/SlotDialog.tsx`) titled with the day and hour. It has one field, **Activity** (mandatory): a dropdown of the activities from both profile lists, grouped by list. Saving with nothing chosen shows "This is a mandatory field. Please choose an activity." and keeps the window open. **Save** stores the choice and the block shows the activity's name; **Cancel** or Esc discards it. Clicking a filled block opens the window with the saved activity selected, to change it.
+  - **Saved as:** one item per filled slot in the `calendar` collection (`developing:calendar`): `{ id, date: "YYYY-MM-DD" (local), hour, activityId }`. `hour` counts from midnight of `date`, so evening slots after midnight are 24–26. Types and helpers are in `lib/calendar.ts`. If the activity is later removed from the profile, the block shows "Removed activity".
 - **"Create a profile" vs "Edit profile":** links to the profile page use `profileLinkLabel()` from `lib/profile.ts` (the home button and the top bar via `app/components/ProfileLink.tsx`, and the welcome window), so they say "Edit profile" once a profile exists. The "Create a profile" buttons in the profile-required message stay as they are, because that message only appears without a profile. The tab title is "Profile · Develop.ing", because the server can't tell whether a profile exists.
 - **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (or "Edit profile" if one exists; goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again.
 - **Profile required:** `/calendar` and `/summary` can't be used without a profile.
@@ -47,7 +54,7 @@ It's a single-user app that runs locally, with no backend, database or login. So
 |---|---|---|
 | `/` | `app/page.tsx` | Home page: app name, tagline, and buttons to the three sections below |
 | `/profile` | `app/profile/page.tsx`, form in `app/profile/ProfileForm.tsx` | Create a profile form, or Edit profile form once a profile exists |
-| `/calendar` | `app/calendar/page.tsx` | Calendar tracking: "coming soon" placeholder. Needs a profile. |
+| `/calendar` | `app/calendar/page.tsx`, grid in `app/calendar/WeeklyCalendar.tsx` | Calendar tracking: weekly calendar of hour blocks, each filled with an activity from the profile. Needs a profile. |
 | `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder. Needs a profile. |
 
 The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
