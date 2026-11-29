@@ -16,9 +16,9 @@ It will allow users to record, track and receive advice over their daily activit
 
 ### What it does now
 
-It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation and the weekly calendar. The monthly summary hasn't been built.
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation, the weekly calendar and the structure of the activity summary. The content of the three summary pages hasn't been built.
 
-- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary. Activity summary still opens a "coming soon" placeholder page.
+- **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary.
 - **Profile page (`/profile`):** without a profile it is the "Create a profile" form; once a profile exists it is the "Edit profile" form, filled in with the saved profile. Both have:
   - **About you:** a required description of the user and their hobbies or interests, up to 500 characters.
   - **Activities you already do regularly** and **Activities you want to get better at:** two lists.
@@ -39,16 +39,22 @@ It's a single-user app that runs locally, with no backend, database or login. So
     - Saving with a mandatory field empty shows "This is a mandatory field." with what to choose under that field, keeps the window open and moves focus to the first problem. **Save** stores the slot; **Cancel** or Esc discards changes. Clicking a filled block opens the window with its saved values, to change them.
   - **How a filled block looks:** the activity name and length, with the block coloured from the left in proportion to the length (1 hour fills it, 30 min fills half, 15 min a quarter).
   - **Saved as:** one item per filled slot in the `calendar` collection (`developing:calendar`): `{ id, date: "YYYY-MM-DD" (local), hour, activityId, durationMinutes: 60 | 45 | 30 | 15, notes }`. `hour` counts from midnight of `date`, so evening slots after midnight are 24–26. Types and helpers are in `lib/calendar.ts`. Entries saved before lengths existed are shown as 1 hour. If the activity is later removed from the profile, the block shows "Removed activity".
+- **Activity summary (`/summary`):** done month by month, split into three pages, each at its own address. `/summary` itself redirects to the first one.
+  - **Pages:** Activity ranking (`/summary/ranking`), Average activity time (`/summary/average`) and Activity advice (`/summary/advice`). Each currently shows only a "coming soon" section; their content hasn't been specified yet.
+  - **Shared top part (`app/summary/SummaryShell.tsx`, `app/summary/SummaryControls.tsx`):** the title "Activity summary", links to the three pages (the current one highlighted), and **Year** and **Month** dropdowns.
+  - **Year and month:** kept in the address as `?year=2026&month=11`, so they carry over when switching between the three pages and survive a reload. Changing them doesn't add Back-button steps. Without (or with invalid) values the current month is used. The Year list has the current year plus every year that has calendar entries. `useSummaryMonth()` in `app/summary/summaryMonth.ts` returns the selected `{ year, month }` for the pages to use.
+  - **Profile required:** each summary page is wrapped in `RequireProfile` (inside `SummaryShell`). It's done per page rather than in a shared `layout.tsx`, because a layout that hides its pages makes the Next.js dev server report an "instant navigation" error.
 - **"Create a profile" vs "Edit profile":** links to the profile page use `profileLinkLabel()` from `lib/profile.ts` (the home button and the top bar via `app/components/ProfileLink.tsx`, and the welcome window), so they say "Edit profile" once a profile exists. The "Create a profile" buttons in the profile-required message stay as they are, because that message only appears without a profile. The tab title is "Profile · Develop.ing", because the server can't tell whether a profile exists.
 - **Welcome window:** shown the first time the app is opened, on any page (`app/components/WelcomeDialog.tsx`). It explains what the app does and says the user must create a profile before using the other features. It has two buttons: "Create a profile" (or "Edit profile" if one exists; goes to `/profile`) and "Close". However it's closed (either button or Esc), it's saved as seen in the `dismissed` collection and doesn't appear again.
 - **Profile required:** `/calendar` and `/summary` can't be used without a profile.
   - **Having a profile:** means the `profile` collection (`developing:profile`) has an item. The profile page creates it. `lib/profile.ts` defines the `Profile` and `Activity` types, `useProfile()` (reads, creates or updates the profile) and `useHasProfile()` (checks whether one exists).
   - **Links:** clicking a link to these pages without a profile shows a window with the message "In order for you to use the other features of the app you have to create a profile first." and the buttons "Create a profile" and "Close", instead of opening the page.
-  - **Direct address:** typing `/calendar` or `/summary` directly shows the same message on the page, with "Create a profile" and "Back to home".
+  - **Direct address:** typing `/calendar` or any `/summary` address directly shows the same message on the page, with "Create a profile" and "Back to home".
   - **Rule for new code:** every link to a profile-only page must use `ProfileRequiredLink`, and every profile-only page must be wrapped in `RequireProfile`. Both are in `app/components/ProfileRequired.tsx`.
 - **Top bar (on every page):**
   - A Home link.
   - A profile link: "Create a profile", or "Edit profile" once a profile exists (`app/components/ProfileLink.tsx`).
+  - "Calendar tracking" (`/calendar`) and "Activity summary" (`/summary`, which opens Activity ranking). Both use `ProfileRequiredLink`, so without a profile they show the profile-required window instead.
   - A status message saying whether the browser agreed to protect the app's data.
   - **Export backup:** downloads all app data as a JSON file.
   - **Import backup:** replaces all app data with a backup file, after asking the user to confirm.
@@ -60,7 +66,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
 | `/` | `app/page.tsx` | Home page: app name, tagline, and buttons to the three sections below |
 | `/profile` | `app/profile/page.tsx`, form in `app/profile/ProfileForm.tsx` | Create a profile form, or Edit profile form once a profile exists |
 | `/calendar` | `app/calendar/page.tsx`, grid in `app/calendar/WeeklyCalendar.tsx` | Calendar tracking: weekly calendar of hour blocks, each filled with an activity from the profile. Needs a profile. |
-| `/summary` | `app/summary/page.tsx` | Activity summary: "coming soon" placeholder. Needs a profile. |
+| `/summary` | `app/summary/page.tsx` | Redirects to `/summary/ranking` |
+| `/summary/ranking`, `/summary/average`, `/summary/advice` | `app/summary/<name>/page.tsx` | Activity ranking, Average activity time, Activity advice: year/month fields and a "coming soon" section. Need a profile. |
 
 The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
 

@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { ComingSoon } from "../components/ComingSoon";
-import { RequireProfile } from "../components/ProfileRequired";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Activity summary · Develop.ing" };
-
+// The summary has three pages; /summary opens the first one.
 export default function SummaryPage() {
-  return (
-    <RequireProfile>
-      <ComingSoon title="Activity summary" />
-    </RequireProfile>
-  );
+  redirect("/summary/ranking");
 }

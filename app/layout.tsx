@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ProfileLink } from "./components/ProfileLink";
+import { ProfileRequiredLink } from "./components/ProfileRequired";
 import { StorageControls } from "./components/StorageControls";
 import { WelcomeDialog } from "./components/WelcomeDialog";
 import "./globals.css";
@@ -32,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/">Home</Link>
           {/* Says "Create a profile", or "Edit profile" once one exists. */}
           <ProfileLink />
+          {/* Without a profile these show the "create a profile first" message. */}
+          <ProfileRequiredLink href="/calendar">Calendar tracking</ProfileRequiredLink>
+          <ProfileRequiredLink href="/summary">Activity summary</ProfileRequiredLink>
           <StorageControls />
         </nav>
         {children}
