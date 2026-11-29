@@ -36,9 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* Without a profile these show the "create a profile first" message. */}
           <ProfileRequiredLink href="/calendar">Calendar tracking</ProfileRequiredLink>
           <ProfileRequiredLink href="/summary">Activity summary</ProfileRequiredLink>
-          <StorageControls />
         </nav>
         {children}
+        {/* Bottom line: data protection status and "Backup options" (export/import window). */}
+        <StorageControls />
         <WelcomeDialog />
       </body>
     </html>

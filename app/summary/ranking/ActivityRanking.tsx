@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollArea } from "@/app/components/ScrollArea";
 import { CALENDAR_COLLECTION, type CalendarEntry } from "@/lib/calendar";
 import { formatDuration } from "@/lib/format";
 import { useProfile } from "@/lib/profile";
@@ -36,7 +37,7 @@ export function ActivityRanking() {
           {monthLabel(prev.year, prev.month)}.
         </p>
       ) : (
-        <div className="relative overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <ScrollArea className="rounded-lg border border-zinc-200 dark:border-zinc-800">
           <table className="w-full min-w-[28rem] border-collapse text-left">
             <thead className="bg-zinc-50 text-sm dark:bg-zinc-900">
               <tr>
@@ -69,7 +70,7 @@ export function ActivityRanking() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollArea>
       )}
     </section>
   );

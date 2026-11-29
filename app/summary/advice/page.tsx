@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { ComingSoonSection, SummaryShell } from "../SummaryShell";
+import { SummaryShell } from "../SummaryShell";
+import { ActivityAdvice } from "./ActivityAdvice";
 
 export const metadata: Metadata = { title: "Activity advice · Develop.ing" };
 
 export default function AdvicePage() {
   return (
     <SummaryShell>
-      <ComingSoonSection title="Activity advice" />
+      <ActivityAdvice />
     </SummaryShell>
   );
 }

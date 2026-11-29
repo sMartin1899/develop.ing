@@ -16,7 +16,7 @@ It will allow users to record, track and receive advice over their daily activit
 
 ### What it does now
 
-It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation, the weekly calendar and the structure of the activity summary. Activity ranking and Average activity time are built; Activity advice hasn't been.
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation, the weekly calendar and the activity summary with its three pages (Activity ranking, Average activity time and Activity advice).
 
 - **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary.
 - **Profile page (`/profile`):** without a profile it is the "Create a profile" form; once a profile exists it is the "Edit profile" form, filled in with the saved profile. Both have:
@@ -31,7 +31,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
   - **Layout:** weekday names (with the date) in a column on the left, hours across the top, one block per hour. Today's row is highlighted.
   - **Time of day:** three tabs, each showing 8 hours: Morning 3 AM–11 AM, Midday 11 AM–7 PM, Evening 7 PM–3 AM. Evening's 12 AM–3 AM belong to the evening of that row's day; a note under the grid says so.
   - **Weeks:** opens on the current week, with "‹ Previous week", "This week" and "Next week ›".
-  - **Narrow screens:** the grid scrolls sideways with a scroll bar at the bottom; the weekday column stays in place.
+  - **Narrow screens:** the grid scrolls sideways; the weekday column stays in place. See "Sideways scrolling" below for the fade and arrow.
+- **Sideways scrolling (`app/components/ScrollArea.tsx`):** the calendar grid and the three summary tables scroll sideways when the screen is too narrow (e.g. a phone). While there's more to see, that edge fades out and shows a round arrow button (› on the right, ‹ on the left once scrolled) in the table's header row, so it's visible as soon as the table is. Pressing it scrolls about 80% of the visible width. The fade disappears at the end, and there's none when everything fits. Taps on the faded part still reach what's underneath. On the calendar the left fade starts after the weekday column (`leftInset="7rem"`). New tables that can be wider than a phone should use `ScrollArea`.
   - **Filling a slot:** clicking an hour block opens a window (`app/calendar/SlotDialog.tsx`) titled with the day and hour, with three fields:
     - **Activity** (mandatory): a dropdown of the activities from both profile lists, grouped by list.
     - **Length** (mandatory): 1 hour, 45 min, 30 min or 15 min.
@@ -40,8 +41,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
   - **How a filled block looks:** the activity name and length, with the block coloured from the left in proportion to the length (1 hour fills it, 30 min fills half, 15 min a quarter).
   - **Saved as:** one item per filled slot in the `calendar` collection (`developing:calendar`): `{ id, date: "YYYY-MM-DD" (local), hour, activityId, durationMinutes: 60 | 45 | 30 | 15, notes }`. `hour` counts from midnight of `date`, so evening slots after midnight are 24–26. Types and helpers are in `lib/calendar.ts`. Entries saved before lengths existed are shown as 1 hour. If the activity is later removed from the profile, the block shows "Removed activity".
 - **Activity summary (`/summary`):** done month by month, split into three pages, each at its own address. `/summary` itself redirects to the first one.
-  - **Pages:** Activity ranking (`/summary/ranking`), Average activity time (`/summary/average`) and Activity advice (`/summary/advice`). Activity advice still shows only a "coming soon" section; its content hasn't been specified yet.
-  - **What counts in a month (both built pages, `lib/monthEntries.ts`):** a slot counts in the month of its calendar row (an evening slot after midnight counts on the row's day). Slots whose activity was removed from the profile are left out.
+  - **Pages:** Activity ranking (`/summary/ranking`), Average activity time (`/summary/average`) and Activity advice (`/summary/advice`).
+  - **What counts in a month (all three pages, `lib/monthEntries.ts`):** a slot counts in the month of its calendar row (an evening slot after midnight counts on the row's day). Slots whose activity was removed from the profile are left out.
   - **Activity ranking (`app/summary/ranking/ActivityRanking.tsx`, logic in `lib/ranking.ts`):** which activities got the most time in the selected month, compared with the month before.
     - **Columns:** Activity (with its position, e.g. "#1 Reading"), Time (total for the month, e.g. "1 h 30 min") and "Since <previous month>": ▲ places gained (green), ▼ places lost (red) or – for no change.
     - **Time:** the sum of the lengths of the month's calendar slots for that activity. A slot counts in the month of its calendar row (an evening slot after midnight counts on the row's day). Slots whose activity was removed from the profile are left out.
@@ -56,6 +57,14 @@ It's a single-user app that runs locally, with no backend, database or login. So
     - **Days:** different calendar days with at least one slot. **Weeks:** different Monday–Sunday weeks with at least one slot, so a week that starts in the previous month counts if the activity was done on its days in this month.
     - **Order:** most time first; equal times alphabetical.
     - **No activities that month:** a message says so.
+  - **Activity advice (`app/summary/advice/ActivityAdvice.tsx`, logic in `lib/advice.ts`):** compares the new activities ("Activities you want to get better at") with the usual ones ("Activities you already do regularly") for the selected month. No AI: the text is written by fixed rules from the numbers.
+    - **Advice text:** 3–4 sentences about the balance only (no activity names, no tips):
+      1. How many of each list were practiced, e.g. "you practiced 1 of your 3 new activities and 3 of your 4 usual ones".
+      2. Time and share of the month's recorded time for each group, e.g. "New activities took 2 h (15% …) and usual activities 11 h (85%)". The two shares are whole numbers that always add up to 100.
+      3. Where the time went, by the new activities' share: 0% "None of your time went to…", under 25% "…only a small share", 25–49% "…a solid share", exactly 50% "split evenly", over 50% "more time on your new activities".
+      4. Which list had the larger part practiced (practiced ÷ listed), or "The same proportion…".
+    - **Special cases (one sentence instead):** no activities recorded that month, or the profile has no new or no usual activities.
+    - **Table under the text:** two rows, New and Usual, with Practiced ("1 of 3"), Time and Share of time ("–" when nothing was recorded).
   - **Shared top part (`app/summary/SummaryShell.tsx`, `app/summary/SummaryControls.tsx`):** the title "Activity summary", links to the three pages (the current one highlighted), and **Year** and **Month** dropdowns.
   - **Year and month:** kept in the address as `?year=2026&month=11`, so they carry over when switching between the three pages and survive a reload. Changing them doesn't add Back-button steps. Without (or with invalid) values the current month is used. The Year list has the current year plus every year that has calendar entries. `useSummaryMonth()` in `app/summary/summaryMonth.ts` returns the selected `{ year, month }` for the pages to use.
   - **Profile required:** each summary page is wrapped in `RequireProfile` (inside `SummaryShell`). It's done per page rather than in a shared `layout.tsx`, because a layout that hides its pages makes the Next.js dev server report an "instant navigation" error.
@@ -70,9 +79,13 @@ It's a single-user app that runs locally, with no backend, database or login. So
   - A Home link.
   - A profile link: "Create a profile", or "Edit profile" once a profile exists (`app/components/ProfileLink.tsx`).
   - "Calendar tracking" (`/calendar`) and "Activity summary" (`/summary`, which opens Activity ranking). Both use `ProfileRequiredLink`, so without a profile they show the profile-required window instead.
-  - A status message saying whether the browser agreed to protect the app's data.
-  - **Export backup:** downloads all app data as a JSON file.
-  - **Import backup:** replaces all app data with a backup file, after asking the user to confirm.
+- **Bottom line (on every page, `app/components/StorageControls.tsx`):** a quiet, small grey line at the very bottom of the page.
+  - A status saying whether the browser agreed to protect the app's data ("Data protected" or "Data not protected: export backups regularly"), with a small green or amber dot.
+  - **"Backup options"** (an underlined link-style button) opens the "Back up your data" window. It explains that data is saved only in this browser, repeats the status, and has:
+    - **Export backup:** downloads all app data as a JSON file.
+    - **Import backup:** replaces all app data with a backup file, after asking the user to confirm.
+    - **Close** (or Esc).
+  - Messages ("Backup downloaded.", "Backup imported." or an error) appear inside the window and are cleared when it's opened again.
 
 ### Pages
 
@@ -84,9 +97,9 @@ It's a single-user app that runs locally, with no backend, database or login. So
 | `/summary` | `app/summary/page.tsx` | Redirects to `/summary/ranking` |
 | `/summary/ranking` | `app/summary/ranking/page.tsx`, table in `ActivityRanking.tsx` | Activity ranking for the selected month. Needs a profile. |
 | `/summary/average` | `app/summary/average/page.tsx`, table in `AverageActivityTime.tsx` | Average activity time for the selected month. Needs a profile. |
-| `/summary/advice` | `app/summary/advice/page.tsx` | Activity advice: year/month fields and a "coming soon" section. Needs a profile. |
+| `/summary/advice` | `app/summary/advice/page.tsx`, content in `ActivityAdvice.tsx` | Activity advice: new vs usual activities for the selected month. Needs a profile. |
 
-The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
+The shared layout, with the top bar and the bottom line, is in `app/layout.tsx`. The backup and persistence controls (bottom line and backup window) are in `app/components/StorageControls.tsx`.
 
 ## Stack
 

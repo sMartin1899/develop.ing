@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatSlotLength, slotLength, toDateKey, useCalendarEntries } from "@/lib/calendar";
 import { useProfile } from "@/lib/profile";
+import { ScrollArea } from "../components/ScrollArea";
 import { SlotDialog } from "./SlotDialog";
 
 /** The day is split into three 8-hour blocks; the calendar shows one at a time. */
@@ -130,13 +131,16 @@ export function WeeklyCalendar() {
         })}
       </div>
 
-      {/* Scrolls sideways (scroll bar at the bottom) when the screen is too narrow. */}
-      <div
+      {/* Scrolls sideways when the screen is too narrow, with a fade and arrow
+          on the edge while there's more to see. The left fade starts after the
+          weekday column (w-28), which stays in place. */}
+      <ScrollArea
         id="calendar-grid"
         role="tabpanel"
         aria-labelledby={`tab-${block.id}`}
         tabIndex={0}
-        className="overflow-x-auto rounded-lg border border-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:border-zinc-800 dark:focus-visible:outline-zinc-100"
+        leftInset="7rem"
+        className="rounded-lg border border-zinc-200 focus-visible:outline-2 focus-visible:outline-zinc-900 dark:border-zinc-800 dark:focus-visible:outline-zinc-100"
       >
         <table className="w-full min-w-[48rem] table-fixed border-collapse text-sm">
           <caption className="sr-only">
@@ -229,7 +233,7 @@ export function WeeklyCalendar() {
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
 
       {openSlot && profile && (
         <SlotDialog

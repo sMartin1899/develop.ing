@@ -20,13 +20,3 @@ export function SummaryShell({ children }: { children: ReactNode }) {
     </RequireProfile>
   );
 }
-
-/** Body of a summary page whose content hasn't been specified yet. */
-export function ComingSoonSection({ title }: { title: string }) {
-  return (
-    <section className="flex flex-col gap-2 rounded-lg border border-dashed border-zinc-300 p-6 dark:border-zinc-700">
-      <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      <p className="text-zinc-600 dark:text-zinc-400">This section is coming soon.</p>
-    </section>
-  );
-}
