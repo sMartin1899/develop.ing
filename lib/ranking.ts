@@ -1,4 +1,5 @@
 import { slotLength, type CalendarEntry } from "./calendar";
+import { entriesInMonth } from "./monthEntries";
 import type { Activity } from "./profile";
 
 export type RankingRow = {
@@ -20,22 +21,15 @@ export function previousMonth(year: number, month: number) {
   return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
 }
 
-/** Minutes per activity in one month, only for activities in `activities`. */
+/** Minutes per activity in one month (see `entriesInMonth` for what counts). */
 function minutesByActivity(
   entries: CalendarEntry[],
   activities: Activity[],
   year: number,
   month: number,
 ) {
-  const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-  const known = new Set(activities.map((a) => a.id));
   const totals = new Map<string, number>();
-  for (const entry of entries) {
-    // A slot counts in the month of its calendar row, so an evening slot
-    // after midnight counts on the day it was recorded under.
-    if (typeof entry.date !== "string" || !entry.date.startsWith(prefix)) continue;
-    // Activities removed from the profile are left out.
-    if (!known.has(entry.activityId)) continue;
+  for (const entry of entriesInMonth(entries, activities, year, month)) {
     totals.set(entry.activityId, (totals.get(entry.activityId) ?? 0) + slotLength(entry));
   }
   return totals;

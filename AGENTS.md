@@ -16,7 +16,7 @@ It will allow users to record, track and receive advice over their daily activit
 
 ### What it does now
 
-It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation, the weekly calendar and the structure of the activity summary. Activity ranking is built; Average activity time and Activity advice haven't been.
+It's a single-user app that runs locally, with no backend, database or login. So far it has the data storage layer, backup controls, profile creation, the weekly calendar and the structure of the activity summary. Activity ranking and Average activity time are built; Activity advice hasn't been.
 
 - **Home page:** the heading "Develop.ing" (H1) with the tagline "Track your habits and better yourself" (H2) underneath, then three buttons: Create a profile ("Edit profile" once a profile exists), Calendar tracking and Activity summary.
 - **Profile page (`/profile`):** without a profile it is the "Create a profile" form; once a profile exists it is the "Edit profile" form, filled in with the saved profile. Both have:
@@ -40,7 +40,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
   - **How a filled block looks:** the activity name and length, with the block coloured from the left in proportion to the length (1 hour fills it, 30 min fills half, 15 min a quarter).
   - **Saved as:** one item per filled slot in the `calendar` collection (`developing:calendar`): `{ id, date: "YYYY-MM-DD" (local), hour, activityId, durationMinutes: 60 | 45 | 30 | 15, notes }`. `hour` counts from midnight of `date`, so evening slots after midnight are 24–26. Types and helpers are in `lib/calendar.ts`. Entries saved before lengths existed are shown as 1 hour. If the activity is later removed from the profile, the block shows "Removed activity".
 - **Activity summary (`/summary`):** done month by month, split into three pages, each at its own address. `/summary` itself redirects to the first one.
-  - **Pages:** Activity ranking (`/summary/ranking`), Average activity time (`/summary/average`) and Activity advice (`/summary/advice`). Average activity time and Activity advice still show only a "coming soon" section; their content hasn't been specified yet.
+  - **Pages:** Activity ranking (`/summary/ranking`), Average activity time (`/summary/average`) and Activity advice (`/summary/advice`). Activity advice still shows only a "coming soon" section; its content hasn't been specified yet.
+  - **What counts in a month (both built pages, `lib/monthEntries.ts`):** a slot counts in the month of its calendar row (an evening slot after midnight counts on the row's day). Slots whose activity was removed from the profile are left out.
   - **Activity ranking (`app/summary/ranking/ActivityRanking.tsx`, logic in `lib/ranking.ts`):** which activities got the most time in the selected month, compared with the month before.
     - **Columns:** Activity (with its position, e.g. "#1 Reading"), Time (total for the month, e.g. "1 h 30 min") and "Since <previous month>": ▲ places gained (green), ▼ places lost (red) or – for no change.
     - **Time:** the sum of the lengths of the month's calendar slots for that activity. A slot counts in the month of its calendar row (an evening slot after midnight counts on the row's day). Slots whose activity was removed from the profile are left out.
@@ -49,6 +50,12 @@ It's a single-user app that runs locally, with no backend, database or login. So
     - **Not used this month or last month:** not shown.
     - **Change:** last month's position minus this month's. An activity that wasn't used last month counts as having been one place below last month's last place, so it can show a gain, no change or even a loss (e.g. if last month had nothing, the new #1 shows – and #2 shows ▼ 1).
     - **Nothing in either month:** a message says no activities were recorded in those months.
+  - **Average activity time (`app/summary/average/AverageActivityTime.tsx`, logic in `lib/averages.ts`):** only activities used in the selected month.
+    - **Columns:** Activity, "Average per week" (e.g. "1 h 10 min") and "Practiced" (e.g. "4 days in 3 weeks", singular for 1).
+    - **Average per week:** the month's total time for the activity divided by the weeks in the month, counted as days ÷ 7 (30 days = 4.29 weeks), rounded to the nearest minute. It's always the whole month, even for the current, unfinished month. The text above the table states the divisor.
+    - **Days:** different calendar days with at least one slot. **Weeks:** different Monday–Sunday weeks with at least one slot, so a week that starts in the previous month counts if the activity was done on its days in this month.
+    - **Order:** most time first; equal times alphabetical.
+    - **No activities that month:** a message says so.
   - **Shared top part (`app/summary/SummaryShell.tsx`, `app/summary/SummaryControls.tsx`):** the title "Activity summary", links to the three pages (the current one highlighted), and **Year** and **Month** dropdowns.
   - **Year and month:** kept in the address as `?year=2026&month=11`, so they carry over when switching between the three pages and survive a reload. Changing them doesn't add Back-button steps. Without (or with invalid) values the current month is used. The Year list has the current year plus every year that has calendar entries. `useSummaryMonth()` in `app/summary/summaryMonth.ts` returns the selected `{ year, month }` for the pages to use.
   - **Profile required:** each summary page is wrapped in `RequireProfile` (inside `SummaryShell`). It's done per page rather than in a shared `layout.tsx`, because a layout that hides its pages makes the Next.js dev server report an "instant navigation" error.
@@ -76,7 +83,8 @@ It's a single-user app that runs locally, with no backend, database or login. So
 | `/calendar` | `app/calendar/page.tsx`, grid in `app/calendar/WeeklyCalendar.tsx` | Calendar tracking: weekly calendar of hour blocks, each filled with an activity from the profile. Needs a profile. |
 | `/summary` | `app/summary/page.tsx` | Redirects to `/summary/ranking` |
 | `/summary/ranking` | `app/summary/ranking/page.tsx`, table in `ActivityRanking.tsx` | Activity ranking for the selected month. Needs a profile. |
-| `/summary/average`, `/summary/advice` | `app/summary/<name>/page.tsx` | Average activity time, Activity advice: year/month fields and a "coming soon" section. Need a profile. |
+| `/summary/average` | `app/summary/average/page.tsx`, table in `AverageActivityTime.tsx` | Average activity time for the selected month. Needs a profile. |
+| `/summary/advice` | `app/summary/advice/page.tsx` | Activity advice: year/month fields and a "coming soon" section. Needs a profile. |
 
 The shared layout, with the top bar, is in `app/layout.tsx`. The backup and persistence controls are in `app/components/StorageControls.tsx`.
 
