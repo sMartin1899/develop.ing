@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { newId, StorageError } from "@/lib/storage";
 import { ProfileRequiredLink } from "../components/ProfileRequired";
+import { formatDuration } from "@/lib/format";
 import {
   FREQUENCY_PERIODS,
   profileLinkLabel,
@@ -59,13 +60,6 @@ const toActivity = (draft: ActivityDraft): Activity => ({
   timesPer: Number(draft.timesPer),
   per: draft.per,
 });
-
-function formatDuration(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
-}
 
 const formatFrequency = (a: Activity) =>
   `${a.timesPer} ${a.timesPer === 1 ? "time" : "times"} per ${a.per}`;
