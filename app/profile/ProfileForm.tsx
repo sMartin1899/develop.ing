@@ -168,6 +168,11 @@ function ProfileEditor({
     goal: null,
   });
   const [errors, setErrors] = useState<Errors>({});
+  // `initial` is the saved profile; it doesn't change while the form is open.
+  const [savedIds] = useState<ReadonlySet<string>>(
+    () =>
+      new Set([...(initial?.regularActivities ?? []), ...(initial?.goalActivities ?? [])].map((a) => a.id)),
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -238,6 +243,7 @@ function ProfileEditor({
       if (!edit) setErrors((all) => withoutKeys(all, `${key}-edit`));
     },
     unfinishedEditError: errors[`${key}-edit`],
+    savedIds,
   });
 
   return (
@@ -330,6 +336,7 @@ function ActivityList({
   editing,
   onEditingChange,
   unfinishedEditError,
+  savedIds,
 }: {
   id: string;
   title: string;
@@ -345,6 +352,8 @@ function ActivityList({
   editing: ActivityEdit | null;
   onEditingChange: (editing: ActivityEdit | null) => void;
   unfinishedEditError?: string;
+  /** Ids of activities in the saved profile, which have their own page. */
+  savedIds: ReadonlySet<string>;
 }) {
   const [draftErrors, setDraftErrors] = useState<Errors>({});
   const [editErrors, setEditErrors] = useState<Errors>({});
@@ -452,7 +461,19 @@ function ActivityList({
                   className={`flex items-start justify-between gap-4 rounded-md border px-4 py-3 ${tintFor(id, index)}`}
                 >
                   <div className="min-w-0">
-                    <p className="font-medium break-words">{activity.name}</p>
+                    <p className="font-medium break-words">
+                      {/* Only saved activities have a page; new ones aren't stored yet. */}
+                      {savedIds.has(activity.id) ? (
+                        <Link
+                          href={`/activities/${encodeURIComponent(activity.id)}`}
+                          className="rounded-sm underline decoration-ink/30 underline-offset-4 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean-600"
+                        >
+                          {activity.name}
+                        </Link>
+                      ) : (
+                        activity.name
+                      )}
+                    </p>
                     {!isActivityComplete(activity) && (
                       <p className={`${errorText} font-medium`}>
                         Missing details: edit it to fill them in.
