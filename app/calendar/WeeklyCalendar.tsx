@@ -83,7 +83,7 @@ export function WeeklyCalendar() {
   // The slot whose window is open, if any.
   const [openSlot, setOpenSlot] = useState<{ day: Date; hour: number } | null>(null);
   const { profile } = useProfile();
-  const { entryFor, saveSlot } = useCalendarEntries();
+  const { entryFor, saveSlot, deleteSlot } = useCalendarEntries();
   const activities = profile ? [...profile.regularActivities, ...profile.goalActivities] : [];
   const activityName = (id: string) =>
     activities.find((a) => a.id === id)?.name ?? "Removed activity";
@@ -250,6 +250,7 @@ export function WeeklyCalendar() {
           regularActivities={profile.regularActivities}
           goalActivities={profile.goalActivities}
           onSave={(fields) => saveSlot(toDateKey(openSlot.day), openSlot.hour, fields)}
+          onDelete={() => deleteSlot(toDateKey(openSlot.day), openSlot.hour)}
           onClose={() => setOpenSlot(null)}
         />
       )}

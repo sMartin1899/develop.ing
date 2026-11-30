@@ -61,8 +61,21 @@ function validateDraft(draft: ActivityDraft): Errors {
   return errors;
 }
 
-const toActivity = (draft: ActivityDraft): Activity => ({
-  id: newId(),
+/** An activity in the list whose edit form is open, with the changes so far. */
+type ActivityEdit = { id: string; draft: ActivityDraft };
+
+/** The edit form's starting values. A missing duration (saved as 0) starts empty. */
+const toDraft = (a: Activity): ActivityDraft => ({
+  name: a.name,
+  duration: a.durationMinutes > 0 ? String(a.durationMinutes) : "",
+  purpose: a.purpose,
+  timesPer: String(a.timesPer),
+  per: a.per,
+});
+
+/** Builds an activity from the form. Editing passes the activity's id to keep it. */
+const toActivity = (draft: ActivityDraft, id = newId()): Activity => ({
+  id,
   name: draft.name.trim(),
   durationMinutes: Number(draft.duration),
   purpose: draft.purpose.trim(),
@@ -94,7 +107,15 @@ const ACTIVITY_TINTS = [
 const tintFor = (listId: string, index: number) =>
   ACTIVITY_TINTS[(index + (listId === "goal" ? 4 : 0)) % ACTIVITY_TINTS.length];
 
-const UNFINISHED ="Press Add to save this activity, or Cancel to discard it.";
+const UNFINISHED = "Press Add to save this activity, or Cancel to discard it.";
+const UNFINISHED_EDIT = "Press Save to keep your changes to this activity, or Cancel to discard them.";
+
+/** Whether an open edit form has changes that haven't been saved to the list. */
+const editHasChanges = (editing: ActivityEdit | null, activities: Activity[]) => {
+  if (!editing) return false;
+  const original = activities.find((a) => a.id === editing.id);
+  return !original || JSON.stringify(toDraft(original)) !== JSON.stringify(editing.draft);
+};
 
 type ProfileFields = Pick<Profile, "description" | "regularActivities" | "goalActivities">;
 
@@ -142,6 +163,10 @@ function ProfileEditor({
     regular: null,
     goal: null,
   });
+  const [editing, setEditing] = useState<Record<ListKey, ActivityEdit | null>>({
+    regular: null,
+    goal: null,
+  });
   const [errors, setErrors] = useState<Errors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -151,15 +176,17 @@ function ProfileEditor({
     if (!description.trim()) found.description = "Please write a short description.";
     for (const key of ["regular", "goal"] as const) {
       if (draftHasContent(drafts[key])) found[`${key}-draft`] = UNFINISHED;
+      // An open edit form without changes is ignored, like an empty add form.
+      if (editHasChanges(editing[key], activities[key])) found[`${key}-edit`] = UNFINISHED_EDIT;
     }
     // The calendar needs at least one activity to pick from.
     if (activities.regular.length + activities.goal.length === 0)
       found.activities = "Add at least one activity to either list.";
-    // Activities saved with missing details (e.g. from an old backup) can't
-    // be edited, so they have to be removed and added again.
+    // Activities saved with missing details (e.g. from an old backup) have to
+    // be edited (or removed) first.
     else if (![...activities.regular, ...activities.goal].every(isActivityComplete))
       found.activities =
-        "Some activities are missing details (marked below). Remove them and add them again.";
+        "Some activities are missing details (marked below). Edit them to fill them in, or remove them.";
 
     setErrors(found);
     setSaveError(null);
@@ -198,6 +225,19 @@ function ProfileEditor({
       if (!draft) setErrors((all) => withoutKeys(all, `${key}-draft`));
     },
     unfinishedError: errors[`${key}-draft`],
+    onUpdate: (activity: Activity) => {
+      setActivities((all) => ({
+        ...all,
+        [key]: all[key].map((a) => (a.id === activity.id ? activity : a)),
+      }));
+      setErrors((all) => withoutKeys(all, "activities", `${key}-edit`));
+    },
+    editing: editing[key],
+    onEditingChange: (edit: ActivityEdit | null) => {
+      setEditing((all) => ({ ...all, [key]: edit }));
+      if (!edit) setErrors((all) => withoutKeys(all, `${key}-edit`));
+    },
+    unfinishedEditError: errors[`${key}-edit`],
   });
 
   return (
@@ -283,9 +323,13 @@ function ActivityList({
   activities,
   onAdd,
   onRemove,
+  onUpdate,
   draft,
   onDraftChange,
   unfinishedError,
+  editing,
+  onEditingChange,
+  unfinishedEditError,
 }: {
   id: string;
   title: string;
@@ -294,18 +338,24 @@ function ActivityList({
   activities: Activity[];
   onAdd: (activity: Activity) => void;
   onRemove: (id: string) => void;
+  onUpdate: (activity: Activity) => void;
   draft: ActivityDraft | null;
   onDraftChange: (draft: ActivityDraft | null) => void;
   unfinishedError?: string;
+  editing: ActivityEdit | null;
+  onEditingChange: (editing: ActivityEdit | null) => void;
+  unfinishedEditError?: string;
 }) {
   const [draftErrors, setDraftErrors] = useState<Errors>({});
+  const [editErrors, setEditErrors] = useState<Errors>({});
   const addButtonRef = useRef<HTMLButtonElement>(null);
-  const fieldId = (field: string) => `${id}-draft-${field}`;
+  const draftPrefix = `${id}-draft`;
+  const editPrefix = `${id}-edit`;
 
   function openDraft() {
     setDraftErrors({});
     onDraftChange(emptyDraft());
-    requestAnimationFrame(() => document.getElementById(fieldId("name"))?.focus());
+    requestAnimationFrame(() => document.getElementById(`${draftPrefix}-name`)?.focus());
   }
 
   function closeDraft() {
@@ -319,24 +369,43 @@ function ActivityList({
     const found = validateDraft(draft);
     setDraftErrors(found);
     if (Object.keys(found).length > 0) {
-      const first = Object.keys(found)[0];
-      document.getElementById(fieldId(first))?.focus();
+      document.getElementById(`${draftPrefix}-${Object.keys(found)[0]}`)?.focus();
       return;
     }
     onAdd(toActivity(draft));
     closeDraft();
   }
 
-  // Enter in a field adds the activity instead of submitting the whole profile.
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
-      event.preventDefault();
-      addDraft();
-    }
+  // Editing replaces the activity's line with the same fields as adding.
+  // Opening another activity's form discards unsaved changes to the first.
+  function openEdit(activity: Activity) {
+    setEditErrors({});
+    onEditingChange({ id: activity.id, draft: toDraft(activity) });
+    requestAnimationFrame(() => document.getElementById(`${editPrefix}-name`)?.focus());
   }
 
-  const update = (changes: Partial<ActivityDraft>) =>
-    draft && onDraftChange({ ...draft, ...changes });
+  function closeEdit() {
+    const editedId = editing?.id;
+    setEditErrors({});
+    onEditingChange(null);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(`[data-edit-for="${CSS.escape(editedId ?? "")}"]`)
+        ?.focus(),
+    );
+  }
+
+  function saveEdit() {
+    if (!editing) return;
+    const found = validateDraft(editing.draft);
+    setEditErrors(found);
+    if (Object.keys(found).length > 0) {
+      document.getElementById(`${editPrefix}-${Object.keys(found)[0]}`)?.focus();
+      return;
+    }
+    onUpdate(toActivity(editing.draft, editing.id));
+    closeEdit();
+  }
 
   return (
     <div className={`${card} p-5 sm:p-6`}>
@@ -359,133 +428,82 @@ function ActivityList({
 
         {activities.length > 0 && (
           <ul className="flex flex-col gap-2">
-            {activities.map((activity, index) => (
-              <li
-                key={activity.id}
-                className={`flex items-start justify-between gap-4 rounded-md border px-4 py-3 ${tintFor(id, index)}`}
-              >
-                <div className="min-w-0">
-                  <p className="font-medium break-words">{activity.name}</p>
-                  {!isActivityComplete(activity) && (
-                    <p className={`${errorText} font-medium`}>
-                      Missing details: remove it and add it again.
-                    </p>
-                  )}
-                  <p className="text-sm text-muted">
-                    {formatDuration(activity.durationMinutes)} · {formatFrequency(activity)}
-                  </p>
-                  {activity.purpose && (
-                    <p className="text-sm break-words text-muted">{activity.purpose}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onRemove(activity.id)}
-                  aria-label={`Remove ${activity.name}`}
-                  className="shrink-0 rounded-md px-2 py-1 text-sm text-clay-700 hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-ocean-600"
+            {activities.map((activity, index) =>
+              editing?.id === activity.id ? (
+                <li key={activity.id} className={`rounded-md border p-4 ${tintFor(id, index)}`}>
+                  <ActivityFields
+                    idPrefix={editPrefix}
+                    label={`Edit ${activity.name}`}
+                    frequencyLabel={frequencyLabel}
+                    draft={editing.draft}
+                    errors={editErrors}
+                    onChange={(changes) =>
+                      onEditingChange({ ...editing, draft: { ...editing.draft, ...changes } })
+                    }
+                    onSubmit={saveEdit}
+                    submitLabel="Save"
+                    onCancel={closeEdit}
+                    unfinishedError={unfinishedEditError}
+                  />
+                </li>
+              ) : (
+                <li
+                  key={activity.id}
+                  className={`flex items-start justify-between gap-4 rounded-md border px-4 py-3 ${tintFor(id, index)}`}
                 >
-                  Remove
-                </button>
-              </li>
-            ))}
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{activity.name}</p>
+                    {!isActivityComplete(activity) && (
+                      <p className={`${errorText} font-medium`}>
+                        Missing details: edit it to fill them in.
+                      </p>
+                    )}
+                    <p className="text-sm text-muted">
+                      {formatDuration(activity.durationMinutes)} · {formatFrequency(activity)}
+                    </p>
+                    {activity.purpose && (
+                      <p className="text-sm break-words text-muted">{activity.purpose}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(activity)}
+                      data-edit-for={activity.id}
+                      aria-label={`Edit ${activity.name}`}
+                      className={`${smallButton} text-ocean-700`}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(activity.id)}
+                      aria-label={`Remove ${activity.name}`}
+                      className={`${smallButton} text-clay-700`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </li>
+              ),
+            )}
           </ul>
         )}
 
         {draft ? (
-          <div
-            onKeyDown={handleKeyDown}
-            role="group"
-            aria-label={`New activity for "${title}"`}
-            className="grid gap-4 rounded-md border border-sage-200 bg-sage-50 p-4 sm:grid-cols-2"
-          >
-            <Field id={fieldId("name")} label="Name" error={draftErrors.name} className="sm:col-span-2">
-              <input
-                id={fieldId("name")}
-                value={draft.name}
-                onChange={(e) => update({ name: e.target.value })}
-                maxLength={60}
-                {...invalidProps(fieldId("name"), draftErrors.name)}
-              />
-            </Field>
-
-            <Field id={fieldId("duration")} label="How long it takes (minutes)" error={draftErrors.duration}>
-              <input
-                id={fieldId("duration")}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={1440}
-                value={draft.duration}
-                onChange={(e) => update({ duration: e.target.value })}
-                {...invalidProps(fieldId("duration"), draftErrors.duration)}
-              />
-            </Field>
-
-            <div className="flex flex-col gap-1">
-              <span id={fieldId("freq-label")} className="text-sm font-medium">
-                {frequencyLabel}
-              </span>
-              <div className="flex items-center gap-2" role="group" aria-labelledby={fieldId("freq-label")}>
-                <input
-                  id={fieldId("timesPer")}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={100}
-                  aria-label="Number of times"
-                  value={draft.timesPer}
-                  onChange={(e) => update({ timesPer: e.target.value })}
-                  {...invalidProps(fieldId("timesPer"), draftErrors.timesPer)}
-                  className={`${inputClass(!!draftErrors.timesPer)} w-20`}
-                />
-                <span className="text-sm">times per</span>
-                <select
-                  aria-label="Period"
-                  value={draft.per}
-                  onChange={(e) => update({ per: e.target.value as FrequencyPeriod })}
-                  className={inputClass(false)}
-                >
-                  {FREQUENCY_PERIODS.map((period) => (
-                    <option key={period} value={period}>
-                      {period}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <FieldError id={`${fieldId("timesPer")}-error`} message={draftErrors.timesPer} />
-            </div>
-
-            <Field id={fieldId("purpose")} label="Purpose (optional)" className="sm:col-span-2">
-              <input
-                id={fieldId("purpose")}
-                value={draft.purpose}
-                onChange={(e) => update({ purpose: e.target.value })}
-                maxLength={150}
-                placeholder="e.g. stay fit, relax, learn something new"
-                className={inputClass(false)}
-              />
-            </Field>
-
-            {unfinishedError && (
-              <p role="alert" className={`${errorText} font-medium sm:col-span-2`}>
-                {unfinishedError}
-              </p>
-            )}
-
-            <div className="flex gap-3 sm:col-span-2">
-              <button
-                type="button"
-                onClick={addDraft}
-                data-focus-on-error={unfinishedError ? true : undefined}
-                className={primaryButton}
-              >
-                Add
-              </button>
-              <button type="button" onClick={closeDraft} className={ghostButton}>
-                Cancel
-              </button>
-            </div>
-          </div>
+          <ActivityFields
+            idPrefix={draftPrefix}
+            label={`New activity for "${title}"`}
+            frequencyLabel={frequencyLabel}
+            draft={draft}
+            errors={draftErrors}
+            onChange={(changes) => onDraftChange({ ...draft, ...changes })}
+            onSubmit={addDraft}
+            submitLabel="Add"
+            onCancel={closeDraft}
+            unfinishedError={unfinishedError}
+            className="rounded-md border border-sage-200 bg-sage-50 p-4"
+          />
         ) : (
           <button
             ref={addButtonRef}
@@ -498,6 +516,146 @@ function ActivityList({
           </button>
         )}
       </fieldset>
+    </div>
+  );
+}
+
+const smallButton =
+  "rounded-md px-2 py-1 text-sm hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-ocean-600";
+
+/**
+ * The fields for one activity, used both for adding a new one and for editing
+ * one in the list. Enter in a field submits it (Add or Save) instead of
+ * submitting the whole profile.
+ */
+function ActivityFields({
+  idPrefix,
+  label,
+  frequencyLabel,
+  draft,
+  errors,
+  onChange,
+  onSubmit,
+  submitLabel,
+  onCancel,
+  unfinishedError,
+  className = "",
+}: {
+  idPrefix: string;
+  label: string;
+  frequencyLabel: string;
+  draft: ActivityDraft;
+  errors: Errors;
+  onChange: (changes: Partial<ActivityDraft>) => void;
+  onSubmit: () => void;
+  submitLabel: string;
+  onCancel: () => void;
+  unfinishedError?: string;
+  className?: string;
+}) {
+  const fieldId = (field: string) => `${idPrefix}-${field}`;
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      onSubmit();
+    }
+  }
+
+  return (
+    <div
+      onKeyDown={handleKeyDown}
+      role="group"
+      aria-label={label}
+      className={`grid gap-4 sm:grid-cols-2 ${className}`}
+    >
+      <Field id={fieldId("name")} label="Name" error={errors.name} className="sm:col-span-2">
+        <input
+          id={fieldId("name")}
+          value={draft.name}
+          onChange={(e) => onChange({ name: e.target.value })}
+          maxLength={60}
+          {...invalidProps(fieldId("name"), errors.name)}
+        />
+      </Field>
+
+      <Field id={fieldId("duration")} label="How long it takes (minutes)" error={errors.duration}>
+        <input
+          id={fieldId("duration")}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={1440}
+          value={draft.duration}
+          onChange={(e) => onChange({ duration: e.target.value })}
+          {...invalidProps(fieldId("duration"), errors.duration)}
+        />
+      </Field>
+
+      <div className="flex flex-col gap-1">
+        <span id={fieldId("freq-label")} className="text-sm font-medium">
+          {frequencyLabel}
+        </span>
+        <div className="flex items-center gap-2" role="group" aria-labelledby={fieldId("freq-label")}>
+          <input
+            id={fieldId("timesPer")}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={100}
+            aria-label="Number of times"
+            value={draft.timesPer}
+            onChange={(e) => onChange({ timesPer: e.target.value })}
+            {...invalidProps(fieldId("timesPer"), errors.timesPer)}
+            className={`${inputClass(!!errors.timesPer)} w-20`}
+          />
+          <span className="text-sm">times per</span>
+          <select
+            aria-label="Period"
+            value={draft.per}
+            onChange={(e) => onChange({ per: e.target.value as FrequencyPeriod })}
+            className={inputClass(false)}
+          >
+            {FREQUENCY_PERIODS.map((period) => (
+              <option key={period} value={period}>
+                {period}
+              </option>
+            ))}
+          </select>
+        </div>
+        <FieldError id={`${fieldId("timesPer")}-error`} message={errors.timesPer} />
+      </div>
+
+      <Field id={fieldId("purpose")} label="Purpose (optional)" className="sm:col-span-2">
+        <input
+          id={fieldId("purpose")}
+          value={draft.purpose}
+          onChange={(e) => onChange({ purpose: e.target.value })}
+          maxLength={150}
+          placeholder="e.g. stay fit, relax, learn something new"
+          className={inputClass(false)}
+        />
+      </Field>
+
+      {unfinishedError && (
+        <p role="alert" className={`${errorText} font-medium sm:col-span-2`}>
+          {unfinishedError}
+        </p>
+      )}
+
+      <div className="flex gap-3 sm:col-span-2">
+        <button
+          type="button"
+          onClick={onSubmit}
+          data-focus-on-error={unfinishedError ? true : undefined}
+          className={primaryButton}
+        >
+          {submitLabel}
+        </button>
+        <button type="button" onClick={onCancel} className={ghostButton}>
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

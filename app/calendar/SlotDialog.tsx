@@ -31,10 +31,16 @@ type Props = {
   goalActivities: Activity[];
   /** Throws StorageError if saving fails. */
   onSave: (fields: SlotFields) => void;
+  /** Empties the slot. Throws StorageError if saving fails. */
+  onDelete: () => void;
   onClose: () => void;
 };
 
 type Errors = { activity?: string; length?: string; save?: string };
+
+/** Quiet clay (red) text button, like Remove on the profile page. */
+const deleteButton =
+  "inline-flex items-center justify-center rounded-md px-4 py-2.5 font-medium text-clay-700 transition-colors hover:bg-clay-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ocean-600";
 
 /** Window for filling in one time slot. Rendered only while a slot is open. */
 export function SlotDialog({
@@ -43,6 +49,7 @@ export function SlotDialog({
   regularActivities,
   goalActivities,
   onSave,
+  onDelete,
   onClose,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -88,6 +95,18 @@ export function SlotDialog({
     } catch (err) {
       if (!(err instanceof StorageError)) throw err;
       setErrors({ save: "This couldn't be saved. Your browser storage may be full." });
+      return;
+    }
+    dialogRef.current?.close();
+  }
+
+  // Deletes straight away, without asking to confirm.
+  function handleDelete() {
+    try {
+      onDelete();
+    } catch (err) {
+      if (!(err instanceof StorageError)) throw err;
+      setErrors({ save: "This couldn't be deleted. Please try again." });
       return;
     }
     dialogRef.current?.close();
@@ -178,6 +197,16 @@ export function SlotDialog({
         )}
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          {/* Only a filled slot can be deleted. */}
+          {current && (
+            <button
+              type="button"
+              onClick={handleDelete}
+              className={`${deleteButton} sm:mr-auto`}
+            >
+              Delete
+            </button>
+          )}
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}

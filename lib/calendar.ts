@@ -41,9 +41,10 @@ export function toDateKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** The calendar entries, plus a lookup and a save for one slot. */
+/** The calendar entries, plus a lookup, a save and a delete for one slot. */
 export function useCalendarEntries() {
-  const { items, ready, add, update } = useStoredList<CalendarEntry>(CALENDAR_COLLECTION);
+  const { items, ready, add, update, remove } =
+    useStoredList<CalendarEntry>(CALENDAR_COLLECTION);
 
   const entryFor = (date: string, hour: number) =>
     items.find((e) => e.date === date && e.hour === hour) ?? null;
@@ -55,5 +56,11 @@ export function useCalendarEntries() {
     else add({ date, hour, ...fields });
   }
 
-  return { ready, entryFor, saveSlot };
+  /** Empties the slot. Does nothing if it's already empty. */
+  function deleteSlot(date: string, hour: number) {
+    const existing = entryFor(date, hour);
+    if (existing) remove(existing.id);
+  }
+
+  return { ready, entryFor, saveSlot, deleteSlot };
 }
